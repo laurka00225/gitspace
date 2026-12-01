@@ -6,7 +6,7 @@
 .types { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 760px) { .types { grid-template-columns: 1fr; } }
 .type { display: flex; gap: 14px; align-items: flex-start; text-align: left; padding: 16px; border: 1.5px solid var(--border-strong); border-radius: 12px; background: var(--surface); cursor: pointer; font: inherit; color: var(--text); transition: border-color .12s, box-shadow .12s; }
-.type:hover { border-color: #9fb4ea; }
+.type:hover { border-color: #9CCB92; }
 .type.on { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-100); }
 .type strong { display: block; font-size: 15px; margin-bottom: 2px; }
 .type small { color: var(--text-2); }
@@ -20,6 +20,6 @@
 .cat small { color: var(--text-3); }
 .cat.on { border-color: var(--primary); background: var(--primary-50); }
 .cat .meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-.hint-card { margin-bottom: 16px; border-color: #c9d7fb; background: var(--surface-tint); }
+.hint-card { margin-bottom: 16px; border-color: #C5E3BE; background: var(--surface-tint); }
 .actions { justify-content: flex-end; margin-top: 8px; }
 .x { border: 0; background: none; cursor: pointer; font-size: 15px; line-height: 1; color: var(--text-3); }

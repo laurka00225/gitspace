@@ -11,7 +11,7 @@ const config: CapacitorConfig = {
   plugins: {
     // Requêtes HTTP natives : pas de contrainte CORS vers l'API interne
     CapacitorHttp: { enabled: true },
-    LocalNotifications: { smallIcon: 'ic_stat_notify', iconColor: '#2453D6' },
+    LocalNotifications: { smallIcon: 'ic_stat_notify', iconColor: '#2E7D32' },
     PushNotifications: { presentationOptions: ['badge', 'sound', 'alert'] },
   },
 };

@@ -48,7 +48,7 @@
 .file { display: flex; align-items: center; gap: 8px; border: 0; background: none; font: inherit; color: var(--primary); cursor: pointer; padding: 0; text-align: left; }
 .file .faint { margin-left: auto; }
 .esc { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--border); }
-.survey { padding: 16px 18px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; border-color: #c9d7fb; background: var(--surface-tint); }
+.survey { padding: 16px 18px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; border-color: #C5E3BE; background: var(--surface-tint); }
 .survey .input { flex: 1; min-width: 200px; }
 .stars { display: flex; gap: 2px; }
 .stars button { border: 0; background: none; cursor: pointer; color: #cbd5e1; padding: 2px; }
@@ -61,7 +61,7 @@
 .sm-in { height: 30px; width: 280px; }
 .presence { display: flex; gap: 8px; flex-wrap: wrap; }
 .pv { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; border-radius: 99px; background: var(--warn-50); color: var(--warn); font-size: 12.5px; font-weight: 600; animation: fade .3s; }
-.av { width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg, #3b6cf6, #6d4ed6); color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.av { width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg, #F47A24, #2E7D32); color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .av.sm { width: 22px; height: 22px; }
 .stepper { display: flex; padding: 16px 20px; overflow-x: auto; }
 .st { flex: 1; min-width: 90px; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; text-align: center; }

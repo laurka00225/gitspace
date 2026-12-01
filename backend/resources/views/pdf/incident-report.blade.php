@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><style>
 body{font-family:DejaVu Sans,sans-serif;font-size:11px;color:#1e293b}
-h1{font-size:18px;color:#1d4ed8;margin:0 0 4px}
+h1{font-size:18px;color:#2E7D32;margin:0 0 4px}
 h2{font-size:13px;margin:18px 0 6px;border-bottom:1px solid #cbd5e1;padding-bottom:3px;color:#0f172a}
 table{width:100%;border-collapse:collapse}td{padding:4px 6px;border:1px solid #e2e8f0;vertical-align:top}
 td.k{width:30%;background:#f1f5f9;font-weight:bold}.pre{white-space:pre-wrap}

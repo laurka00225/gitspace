@@ -2,7 +2,7 @@
 @media (max-width: 1100px) { .dash-grid { grid-template-columns: 1fr; } }
 .legend { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); }
 .lg { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-left: 8px; }
-.lg.rec, .bars .rec { background: #9db5f5; }
+.lg.rec, .bars .rec { background: #A9D69F; }
 .lg.res, .bars .res { background: var(--primary); }
 .trend { display: flex; align-items: flex-end; gap: 6px; height: 190px; }
 .trend .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; }
@@ -24,7 +24,7 @@
 .mini .t small { color: var(--text-3); }
 
 .portal .welcome { padding: 28px 30px; display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap;
-  background: linear-gradient(120deg, #ffffff 40%, #eef3ff 100%); }
+  background: linear-gradient(120deg, #ffffff 40%, #EDF6EA 100%); }
 .portal h1 { font-size: 26px; }
 .urgent { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 12px; background: var(--danger-50); color: var(--danger); }
 .urgent small { display: block; color: #8a1f27; font-size: 12px; }

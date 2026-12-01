@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><style>
 body{font-family:DejaVu Sans,sans-serif;font-size:10.5px;color:#1e293b}
-h1{font-size:18px;color:#1d4ed8;margin:0}h2{font-size:13px;margin:16px 0 6px;color:#0f172a}
+h1{font-size:18px;color:#2E7D32;margin:0}h2{font-size:13px;margin:16px 0 6px;color:#0f172a}
 table{width:100%;border-collapse:collapse}th,td{padding:5px 6px;border:1px solid #e2e8f0;text-align:left}
-th{background:#1e3a8a;color:#fff}.ok{color:#15803d;font-weight:bold}.ko{color:#b91c1c;font-weight:bold}.muted{color:#64748b}
+th{background:#1F5A24;color:#fff}.ok{color:#15803d;font-weight:bold}.ko{color:#b91c1c;font-weight:bold}.muted{color:#64748b}
 </style></head><body>
 @php
     $g = $d['global']; $t = $d['targets']; $c = $d['compliance'];

@@ -8,13 +8,13 @@
   --text: #0f172a;
   --text-2: #475569;
   --text-3: #8492a6;
-  --primary: #2453d6;
-  --primary-600: #1d44b3;
-  --primary-50: #eef3ff;
-  --primary-100: #dbe5ff;
-  --sidebar: #0d1630;
-  --sidebar-2: #15213f;
-  --sidebar-text: #aab6d3;
+  --primary: #2E7D32;
+  --primary-600: #256628;
+  --primary-50: #EDF6EA;
+  --primary-100: #D3EBCD;
+  --sidebar: #0E2416;
+  --sidebar-2: #16351F;
+  --sidebar-text: #B4CBB6;
   --ok: #0f9d58;
   --ok-50: #e7f6ee;
   --warn: #c77700;
@@ -23,8 +23,9 @@
   --danger-50: #fdecee;
   --info: #0b7fab;
   --info-50: #e6f5fb;
-  --violet: #6d4ed6;
-  --violet-50: #f1edfd;
+  --violet: #C2621B;
+  --accent: #F47A24;
+  --violet-50: #FDEEE2;
   --p1: #d4343f;
   --p2: #e86a1b;
   --p3: #c99400;
@@ -49,18 +50,18 @@
   --bg: #0b1120;
   --surface: #121a2e;
   --surface-2: #172138;
-  --surface-tint: #142040;
+  --surface-tint: #13301B;
   --border: #243150;
   --border-strong: #2f3e62;
   --text: #e6ebf5;
   --text-2: #a7b3cc;
   --text-3: #7d8aa6;
-  --primary: #5b8cff;
-  --primary-600: #4a7af0;
-  --primary-50: #1a2a52;
-  --primary-100: #22386e;
-  --ok-50: #0f2e22; --warn-50: #33270f; --danger-50: #3a1519; --info-50: #0e2a38; --violet-50: #241c45;
-  --note-bg: #2a2412; --unread-bg: #16244a; --hover-bg: #18233d;
+  --primary: #7CC36F;
+  --primary-600: #6AB85E;
+  --primary-50: #163A20;
+  --primary-100: #1F4D2A;
+  --ok-50: #0f2e22; --warn-50: #33270f; --danger-50: #3a1519; --info-50: #0e2a38; --violet-50: #3A240F;
+  --note-bg: #2a2412; --unread-bg: #16351F; --hover-bg: #18233d;
   --topbar-bg: rgba(18, 26, 46, .85);
   --track: #223050;
   --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 16px rgba(0, 0, 0, .25);
@@ -150,7 +151,7 @@ p { margin: 0 0 8px; }
 }
 .btn:hover { background: var(--surface-2); border-color: #b9c4d6; }
 .btn:disabled { opacity: .55; cursor: not-allowed; }
-.btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 1px 2px rgba(36, 83, 214, .3); }
+.btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 1px 2px rgba(46, 125, 50, .3); }
 .btn.primary:hover { background: var(--primary-600); }
 .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 .btn.success { background: var(--ok); border-color: var(--ok); color: #fff; }

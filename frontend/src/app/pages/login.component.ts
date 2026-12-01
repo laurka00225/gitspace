@@ -15,7 +15,7 @@ import { IconComponent } from '../shared/icon.component';
     <section class="hero">
       <div class="brand"><span class="logo"><app-icon name="layers" [size]="22" /></span><strong>SysHelpdesk</strong></div>
       <div class="pitch">
-        <h1>Incidents et demandes<br />du Service Système</h1>
+        <h1>Incidents et demandes<br />du <span>Service Système</span></h1>
         <p>Une saisine, un ticket : suivez vos demandes, et les délais de traitement sont tenus automatiquement.</p>
         <ul>
           <li><app-icon name="zap" [size]="16" />Priorités calculées selon la matrice de la DSI</li>
@@ -71,15 +71,17 @@ import { IconComponent } from '../shared/icon.component';
   </div>`,
   styles: [`
     .wrap{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr;background:var(--bg)}
-    .hero{background:radial-gradient(circle at 20% 10%,#2a4fb8 0,transparent 55%),radial-gradient(circle at 90% 80%,#5b3fc4 0,transparent 50%),#0b1430;color:#dbe3f7;padding:40px 56px;display:flex;flex-direction:column;justify-content:space-between}
+    .hero{position:relative;background:radial-gradient(circle at 15% 0%,rgba(77,147,61,.55) 0,transparent 55%),radial-gradient(circle at 100% 100%,rgba(244,122,36,.28) 0,transparent 45%),linear-gradient(160deg,#123A1C 0%,#0B2013 100%);color:#DDEBDD;padding:40px 56px;display:flex;flex-direction:column;justify-content:space-between}
+    .hero::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,#F47A24 0 33.3%,#FFFFFF 33.3% 66.6%,#2E7D32 66.6% 100%)}
+    .hero small{color:#9FC0A3!important}.hero h1 span{color:#F7A35C}
     .brand,.mobile-brand{display:flex;align-items:center;gap:12px;color:#fff;font-size:18px}
     .mobile-brand{display:none;color:var(--text);justify-content:center;margin-bottom:6px}
-    .logo{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,#3b6cf6,#6d4ed6);display:flex;align-items:center;justify-content:center;color:#fff}
+    .logo{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,#F47A24,#2E7D32);display:flex;align-items:center;justify-content:center;color:#fff}
     .pitch h1{font-size:38px;color:#fff;line-height:1.15;margin-bottom:16px;letter-spacing:-.02em}
-    .pitch p{font-size:16px;color:#b9c5e4;max-width:460px}
+    .pitch p{font-size:16px;color:#C3D8C5;max-width:460px}
     .pitch ul{list-style:none;padding:0;margin:26px 0 0;display:flex;flex-direction:column;gap:12px}
-    .pitch li{display:flex;gap:10px;align-items:center;color:#e3e9fa}.pitch li app-icon{color:#8fb0ff}
-    .hero small{color:#7f8cab}
+    .pitch li{display:flex;gap:10px;align-items:center;color:#E5F1E4}.pitch li app-icon{color:#F7A35C}
+    .hero small{color:#86A38B}
     .panel{display:flex;align-items:center;justify-content:center;padding:32px}
     .box{width:100%;max-width:400px;padding:32px;display:flex;flex-direction:column;gap:16px}
     .box.center{align-items:center;text-align:center}
