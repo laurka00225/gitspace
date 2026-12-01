@@ -29,6 +29,7 @@ export const routes: Routes = [
       { path: 'astreinte', loadComponent: () => import('./pages/oncall.component').then((m) => m.OnCallComponent), canActivate: [roleGuard(...AGENTS, 'admin', 'dsi')], title: 'Astreinte' },
       { path: 'indicateurs', loadComponent: () => import('./pages/kpi.component').then((m) => m.KpiComponent), canActivate: [roleGuard('responsable_systeme', 'dsi', 'admin', 'rssi', 'agent_n1', 'technicien_n2')], title: 'Indicateurs' },
       { path: 'admin', loadComponent: () => import('./pages/admin/admin.component').then((m) => m.AdminComponent), canActivate: [roleGuard('admin', 'responsable_systeme')], title: 'Administration' },
+      { path: 'reponses-types', loadComponent: () => import('./pages/canned.component').then((m) => m.CannedComponent), canActivate: [agentGuard], title: 'Réponses types' },
       { path: 'profil', loadComponent: () => import('./pages/profile.component').then((m) => m.ProfileComponent), title: 'Mon profil' },
       { path: 'acces-refuse', loadComponent: () => import('./pages/profile.component').then((m) => m.ForbiddenComponent) },
     ],

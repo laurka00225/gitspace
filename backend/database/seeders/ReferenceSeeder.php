@@ -169,6 +169,43 @@ class ReferenceSeeder extends Seeder
         }
 
         $this->templates();
+        $this->canned();
+    }
+
+    /** Réponses types partagées (v2). */
+    private function canned(): void
+    {
+        foreach ([
+            ['Accusé de prise en charge', "Bonjour {{demandeur}},
+
+Je prends en charge votre ticket {{numero}}. Je reviens vers vous dès que possible.
+
+Cordialement,
+{{agent}}"],
+            ["Demande de capture d'écran","Bonjour {{demandeur}},
+
+Pouvez-vous joindre une capture d'écran du message d'erreur et indiquer le nom de votre poste (étiquette sur l'unité centrale) ?
+
+Merci,
+{{agent}}"],
+            ['Redémarrage du poste', "Bonjour {{demandeur}},
+
+Merci de redémarrer complètement votre poste (Démarrer > Redémarrer), puis de nous dire si le problème persiste.
+
+{{agent}}"],
+            ['Compte déverrouillé', "Bonjour {{demandeur}},
+
+Votre compte est déverrouillé. Pensez à fermer les sessions ouvertes sur d'autres postes avec l'ancien mot de passe.
+
+{{agent}}"],
+            ['Incident général en cours', "Bonjour {{demandeur}},
+
+Un incident général est en cours sur ce service ; nos équipes y travaillent. Votre ticket {{numero}} est rattaché à l'incident principal et vous serez informé de son rétablissement.
+
+{{agent}}"],
+        ] as [$title, $body]) {
+            \App\Models\CannedResponse::query()->firstOrCreate(['title' => $title], ['body' => $body, 'shared' => true]);
+        }
     }
 
     private function templates(): void

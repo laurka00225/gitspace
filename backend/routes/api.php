@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\OnCallController;
 use App\Http\Controllers\Api\ProblemController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\TicketController;
+use App\Http\Controllers\Api\WorkspaceController;
 use App\Support\Roles as R;
 use Illuminate\Support\Facades\Route;
 
@@ -44,6 +45,19 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('attachments/{attachment}', [TicketController::class, 'download']);
     Route::post('tickets/{ticket}/survey', [TicketController::class, 'survey']);
     Route::get('approvals', [TicketController::class, 'approvals']);
+    Route::post('tickets-bulk', [TicketController::class, 'bulk']);
+    Route::post('tickets/{ticket}/presence', [TicketController::class, 'presence']);
+
+    // Outils de travail (v2)
+    Route::get('search', [WorkspaceController::class, 'search']);
+    Route::get('tags', [WorkspaceController::class, 'tags']);
+    Route::get('canned', [WorkspaceController::class, 'canned']);
+    Route::post('canned', [WorkspaceController::class, 'storeCanned']);
+    Route::put('canned/{canned}', [WorkspaceController::class, 'updateCanned']);
+    Route::delete('canned/{canned}', [WorkspaceController::class, 'destroyCanned']);
+    Route::post('canned/{canned}/use', [WorkspaceController::class, 'useCanned']);
+    Route::post('devices', [WorkspaceController::class, 'registerDevice']);
+    Route::post('devices/remove', [WorkspaceController::class, 'unregisterDevice']);
 
     // Notifications internes (EF-112)
     Route::get('notifications', [NotificationController::class, 'index']);

@@ -54,7 +54,7 @@ import { IconComponent } from './icon.component';
     .axis{display:flex;flex-direction:column;gap:8px}
     .opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
     @media(max-width:760px){.opts{grid-template-columns:1fr 1fr}}
-    .opt{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--border-strong);border-radius:10px;background:#fff;cursor:pointer;font:inherit;color:var(--text)}
+    .opt{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--border-strong);border-radius:10px;background: var(--surface);cursor:pointer;font:inherit;color:var(--text)}
     .opt small{color:var(--text-3);font-size:11.5px;line-height:1.3}
     .opt.on{border-color:var(--primary);background:var(--primary-50);box-shadow:0 0 0 2px var(--primary-100)}
     .result{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;background:var(--surface-2);border:1px dashed var(--border-strong);flex-wrap:wrap}

@@ -104,7 +104,7 @@ import { UI } from '../shared/ui';
   </div>`,
   styles: [`.kpi .value small{font-size:14px;color:var(--text-3);margin-left:3px;font-weight:600}
     .seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:3px}
-    .seg button{border:0;background:none;font:inherit;font-weight:600;color:var(--text-2);padding:5px 12px;border-radius:7px;cursor:pointer}.seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+    .seg button{border:0;background:none;font:inherit;font-weight:600;color:var(--text-2);padding:5px 12px;border-radius:7px;cursor:pointer}.seg button.on{background: var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1)}
     .rate{display:flex;align-items:center;gap:8px}.rate .progress{width:80px}
     .hbar{display:grid;grid-template-columns:minmax(120px,40%) 1fr 64px;gap:10px;align-items:center;font-size:13px}.hbar strong{text-align:right}
     .track{height:8px;background:#eef1f6;border-radius:99px;overflow:hidden}.track span{display:block;height:100%;background:var(--primary);border-radius:inherit}.track span.bad{background:var(--danger)}`],

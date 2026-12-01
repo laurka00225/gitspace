@@ -27,7 +27,7 @@ class TicketController extends Controller
     private function query(Request $r)
     {
         $u = $r->user();
-        $q = Ticket::query()->visibleTo($u)->with(['requester:id,name', 'assignee:id,name', 'group:id,name', 'category:id,name,is_security', 'catalogItem:id,name']);
+        $q = Ticket::query()->visibleTo($u)->with(['tags:id,name', 'requester:id,name', 'assignee:id,name', 'group:id,name', 'category:id,name,is_security', 'catalogItem:id,name']);
 
         match ($r->input('scope')) {
             'mine' => $q->where(fn ($w) => $w->where('requester_id', $u->id)->orWhere('beneficiary_id', $u->id)),
@@ -45,6 +45,9 @@ class TicketController extends Controller
             default => null,
         };
 
+        if ($r->filled('tag')) {
+            $q->whereHas('tags', fn ($w) => $w->where('name', $r->input('tag')));
+        }
         foreach (['type', 'priority', 'category_id', 'group_id', 'assignee_id', 'channel', 'it_service_id', 'requester_id'] as $f) {
             if ($r->filled($f)) {
                 $q->whereIn($f, (array) $r->input($f));
@@ -324,6 +327,22 @@ class TicketController extends Controller
                 $d = $r->validate(['pilot' => 'boolean', 'isolation_decided' => 'boolean', 'isolation_note' => 'nullable|string|max:2000']);
                 $this->flow->security($ticket, $d, $u);
                 break;
+            case 'tags':
+                $d = $r->validate(['tags' => 'present|array|max:10', 'tags.*' => 'string|max:60']);
+                $this->flow->tags($ticket, $d['tags'], $u);
+                break;
+            case 'follow':
+                $this->flow->follow($ticket, $u, $r->boolean('on', true));
+                break;
+            case 'add_watcher':
+                $d = $r->validate(['user_id' => 'required|exists:users,id', 'remove' => 'boolean']);
+                $this->flow->follow($ticket, User::findOrFail($d['user_id']), ! $r->boolean('remove'), $u);
+                break;
+            case 'merge':
+                $d = $r->validate(['target' => 'required|string|max:30']);
+                $target = Ticket::query()->where('number', $d['target'])->orWhere('id', (int) $d['target'])->first();
+                abort_unless($target && $target->isVisibleTo($u), 422, 'Ticket principal introuvable.');
+                return $this->detail($this->flow->merge($ticket, $target, $u)->fresh(), $u);
             default:
                 abort(404, 'Action inconnue.');
         }
@@ -372,6 +391,65 @@ class TicketController extends Controller
         return Storage::disk('local')->download($attachment->path, $attachment->original_name);
     }
 
+    // ------------------------------------------------------------------ Actions groupées et présence (v2)
+
+    /** Actions groupées sur une sélection de tickets (affecter, étiqueter, suivre, prendre en charge). */
+    public function bulk(Request $r)
+    {
+        $u = $r->user();
+        $d = $r->validate(['ids' => 'required|array|min:1|max:100', 'ids.*' => 'integer',
+            'action' => 'required|in:assign,tags,follow,take_charge', 'group_id' => 'nullable|exists:support_groups,id',
+            'assignee_id' => 'nullable|exists:users,id', 'tags' => 'array', 'tags.*' => 'string|max:60']);
+        $done = 0;
+        $skipped = [];
+        foreach (Ticket::query()->visibleTo($u)->whereIn('id', $d['ids'])->with('category', 'approvals.approver', 'group', 'assignee', 'requester')->get() as $t) {
+            $ability = $d['action'] === 'tags' ? 'tags' : $d['action'];
+            if (! in_array($ability, TicketAbilities::for($u, $t), true)) {
+                $skipped[] = $t->number;
+                continue;
+            }
+            match ($d['action']) {
+                'assign' => $this->flow->assign($t, $d['group_id'] ?? $t->group_id, $d['assignee_id'] ?? null, $u),
+                'tags' => $this->flow->tags($t, array_unique(array_merge($t->tags()->pluck('name')->all(), $d['tags'] ?? [])), $u),
+                'follow' => $this->flow->follow($t, $u, true),
+                'take_charge' => $this->flow->takeCharge($t, $u),
+            };
+            $done++;
+        }
+
+        return ['done' => $done, 'skipped' => $skipped];
+    }
+
+    /** Détection de collision : qui consulte ce ticket en ce moment (signal toutes les 20 s). */
+    public function presence(Request $r, Ticket $ticket)
+    {
+        abort_unless($ticket->isVisibleTo($r->user()), 403);
+        $key = "presence:ticket:{$ticket->id}";
+        $now = now()->timestamp;
+        $list = collect(\Illuminate\Support\Facades\Cache::get($key, []))->filter(fn ($v) => $now - $v['at'] < 45);
+        $list[$r->user()->id] = ['name' => $r->user()->name, 'at' => $now, 'typing' => $r->boolean('typing')];
+        \Illuminate\Support\Facades\Cache::put($key, $list->all(), 120);
+
+        return [
+            'viewers' => $list->except($r->user()->id)->map(fn ($v, $id) => ['id' => $id, 'name' => $v['name'], 'typing' => $v['typing']])->values(),
+            'updated_at' => $ticket->fresh()->updated_at,
+        ];
+    }
+
+    /** Étapes visibles du suivi (barre de progression du demandeur). */
+    private function progress(Ticket $t): array
+    {
+        $steps = [['key' => 'recu', 'label' => 'Reçu', 'at' => $t->registered_at]];
+        if ($t->type === 'demande' && $t->catalogItem && $t->catalogItem->approval !== 'none') {
+            $steps[] = ['key' => 'valide', 'label' => 'Validé', 'at' => $t->approved_at];
+        }
+        $steps[] = ['key' => 'pris', 'label' => 'Pris en charge', 'at' => $t->acknowledged_at];
+        $steps[] = ['key' => 'resolu', 'label' => 'Résolu', 'at' => $t->resolved_at];
+        $steps[] = ['key' => 'clos', 'label' => 'Clos', 'at' => $t->status === Ticket::CLOS ? $t->closed_at : null];
+
+        return $steps;
+    }
+
     // ------------------------------------------------------------------ Présentation
 
     public function summary(Ticket $t): array
@@ -383,6 +461,8 @@ class TicketController extends Controller
             'requester' => $t->requester?->name, 'assignee' => $t->assignee?->name, 'group' => $t->group?->name,
             'category' => $t->category?->name, 'is_security' => (bool) $t->category?->is_security, 'catalog' => $t->catalogItem?->name,
             'sla' => $this->sla->state($t),
+            'tags' => $t->relationLoaded('tags') ? $t->tags->pluck('name') : [],
+            'updated_at' => $t->updated_at,
         ];
     }
 
@@ -391,7 +471,7 @@ class TicketController extends Controller
         $t->load(['requester.department', 'beneficiary:id,name', 'creator:id,name', 'assignee:id,name,phone', 'group:id,name,level', 'category', 'catalogItem',
             'itService', 'supplier', 'parent:id,number,title', 'children:id,parent_id,number,title,status', 'problem:id,number,title,status',
             'approvals.approver:id,name', 'approvals.decider:id,name', 'escalations.user:id,name', 'suspensions', 'survey', 'articles:id,title',
-            'attachments', 'reports:id,ticket_id,status,due_at', 'rssiPilot:id,name', 'resolver:id,name']);
+            'attachments', 'reports:id,ticket_id,status,due_at', 'tags', 'watchers:id,name', 'mergedInto:id,number', 'rssiPilot:id,name', 'resolver:id,name']);
         $agent = $u->isAgent();
         $events = $t->events()->with('user:id,name')->get()
             ->filter(fn ($e) => $agent || $e->is_public || $e->type === 'statut')
@@ -426,6 +506,10 @@ class TicketController extends Controller
             'attachments' => $t->attachments->map->only('id', 'original_name', 'size', 'mime', 'created_at'),
             'events' => $events,
             'abilities' => TicketAbilities::for($u, $t),
+            'watchers' => $t->watchers->map->only('id', 'name'),
+            'following' => $t->watchers->contains('id', $u->id),
+            'merged_into' => $t->mergedInto?->only('id', 'number'),
+            'progress' => $this->progress($t),
         ]);
 
         if ($agent) {

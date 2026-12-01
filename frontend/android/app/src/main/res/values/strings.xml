@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SysHelpdesk</string>
+    <string name="title_activity_main">SysHelpdesk</string>
+    <string name="package_name">ci.dgtcp.dsi.syshelpdesk</string>
+    <string name="custom_url_scheme">ci.dgtcp.dsi.syshelpdesk</string>
+</resources>

@@ -17,7 +17,7 @@ class AuthController extends Controller
 {
     public function login(Request $request)
     {
-        $data = $request->validate(['login' => 'required|string|max:190', 'password' => 'required|string|max:190']);
+        $data = $request->validate(['login' => 'required|string|max:190', 'password' => 'required|string|max:190', 'device' => 'nullable|string|max:150']);
         $login = trim($data['login']);
         $user = User::query()->where('username', $login)->orWhere('email', $login)->first();
 
@@ -39,7 +39,10 @@ class AuthController extends Controller
 
         $user->forceFill(['last_login_at' => now()])->save();
         Audit::log('connexion', $user, null, null, $user->id);
-        $token = $user->createToken('spa', ['*'], now()->addHours(12))->plainTextToken;
+        // Application mobile : jeton longue durée (30 jours), déverrouillé localement par l'empreinte
+        $token = ! empty($data['device'])
+            ? $user->createToken('mobile:'.$data['device'], ['*'], now()->addDays(30))->plainTextToken
+            : $user->createToken('spa', ['*'], now()->addHours(12))->plainTextToken;
 
         return ['token' => $token, 'user' => $this->profile_payload($user)];
     }

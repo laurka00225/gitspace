@@ -28,7 +28,7 @@ import { IconComponent } from './icon.component';
     .picker{position:relative}
     .sel{display:flex;align-items:center;gap:8px;min-height:38px;padding:4px 6px 4px 12px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--primary-50)}
     .sel span{flex:1;display:flex;flex-direction:column;line-height:1.2}.sel small{color:var(--text-3);font-size:12px}
-    .drop{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow-lg);z-index:30;max-height:260px;overflow:auto}
+    .drop{position:absolute;left:0;right:0;top:calc(100% + 4px);background: var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow-lg);z-index:30;max-height:260px;overflow:auto}
     .drop button{display:flex;flex-direction:column;width:100%;text-align:left;padding:8px 12px;border:0;background:none;font:inherit;cursor:pointer}
     .drop button:hover{background:var(--surface-2)}.drop small{color:var(--text-3)}
   `],

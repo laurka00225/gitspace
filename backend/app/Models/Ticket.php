@@ -102,6 +102,9 @@ class Ticket extends Model
     public function survey() { return $this->hasOne(Survey::class); }
     public function attachments() { return $this->morphMany(Attachment::class, 'attachable'); }
     public function articles() { return $this->belongsToMany(KbArticle::class); }
+    public function tags() { return $this->belongsToMany(Tag::class); }
+    public function watchers() { return $this->belongsToMany(User::class, 'ticket_watchers')->withPivot('created_at'); }
+    public function mergedInto(): BelongsTo { return $this->belongsTo(Ticket::class, 'merged_into_id'); }
 
     public function isSecurity(): bool
     {
@@ -149,6 +152,8 @@ class Ticket extends Model
             $w->where('requester_id', $user->id)
                 ->orWhere('beneficiary_id', $user->id)
                 ->orWhere('assignee_id', $user->id)
+                // Abonnés (collègues en copie, agents qui suivent)
+                ->orWhereHas('watchers', fn ($a) => $a->where('users.id', $user->id))
                 // Tickets dont il est valideur
                 ->orWhereHas('approvals', fn ($a) => $a->where('approver_id', $user->id))
                 ->orWhereHas('approvals', fn ($a) => $a->whereIn('approver_id', User::query()->where('delegate_id', $user->id)->select('id')));

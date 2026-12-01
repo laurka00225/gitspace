@@ -40,6 +40,7 @@ class Setting extends Model
         'attachment_max_kb' => '10240',
         'attachment_extensions' => 'pdf,png,jpg,jpeg,gif,txt,log,doc,docx,xls,xlsx,csv,zip,msg,eml',
         'audit_retention_days' => '365',
+        'auto_assign' => '1',
     ];
 
     public static function get(string $key, ?string $default = null): ?string

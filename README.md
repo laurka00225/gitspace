@@ -21,6 +21,44 @@ réalisée d'après le *Cahier des charges SysHelpdesk v1.0* et la *Procédure d
 - **Tableaux de bord** : opérationnel temps réel ; indicateurs de la §9 par mois et par priorité, objectif 90 %, disponibilité des services critiques, rapport mensuel PDF / Excel (CSV), revue trimestrielle ; export des listes.
 - **Administration** : utilisateurs et profils, groupes, référentiels, catalogue, délais (avec date d'effet), matrice, jours fériés, modèles de messages, bandeau d'information, paramètres ; journal d'audit non modifiable, journal des messages envoyés.
 
+## Version 2 — fonctions des helpdesks du marché et application mobile
+
+Inspirées des outils de référence (Zendesk, Freshservice, Jira Service Management, ServiceNow) :
+
+- **Réponses types** (macros) partagées ou personnelles, insérées en un clic avec variables (`{{demandeur}}`, `{{numero}}`, `{{agent}}`…).
+- **Étiquettes** libres sur les tickets, filtrables dans les listes.
+- **Abonnés** : un agent peut suivre un ticket ; le demandeur peut mettre un collègue en copie. Les abonnés sont notifiés de chaque réponse et changement de statut.
+- **Mentions @identifiant** dans les notes internes (notification du collègue mentionné).
+- **Affectation automatique** au membre du groupe le moins chargé (paramètre `auto_assign`).
+- **Actions groupées** dans la liste (prendre en charge, affecter, étiqueter, suivre).
+- **Vue Kanban** par étape de traitement.
+- **Fusion de doublons** dans un ticket principal (demandeur abonné, pièces jointes déplacées).
+- **Détection de collision** : « X consulte / rédige une réponse » et rafraîchissement automatique quand un autre intervenant modifie le ticket.
+- **Barre de progression** du ticket pour le demandeur (Reçu → Validé → Pris en charge → Résolu → Clos).
+- **Palette de commandes** `Ctrl + K` : recherche instantanée de tickets et d'articles, navigation clavier.
+- **Thème sombre**, **notifications du bureau** (navigateur).
+
+### Application Android (`frontend/android`, Capacitor 8)
+
+- Même application que le web, avec barre de navigation basse, adresse du serveur configurable à la première ouverture.
+- **Connexion par empreinte digitale ou reconnaissance faciale** : après une première connexion par mot de passe, la session (jeton de 30 jours) est chiffrée par une clé de l'Android Keystore et n'est rendue qu'après authentification biométrique (`SysBiometricPlugin.java`). Verrouillage automatique après 5 minutes en arrière-plan.
+- **Notifications** : notifications Android locales pour chaque nouvelle alerte (affectation, P1, escalade, validation, réponse…) tant que l'application est ouverte ou en arrière-plan récent ; **notifications push** même application fermée dès que Firebase est configuré :
+  1. créer un projet Firebase, y ajouter l'application Android `ci.dgtcp.dsi.syshelpdesk` et déposer `google-services.json` dans `frontend/android/app/` ;
+  2. déposer le compte de service (clé JSON) dans `backend/storage/app/firebase/service-account.json` ;
+  3. reconstruire l'APK. Ces deux fichiers sont secrets et exclus du dépôt git.
+
+Construction de l'APK (outils Android sur E: via `E:\DEV\Tools\android\env-android.ps1`) :
+
+```powershell
+. E:\DEV\Tools\android\env-android.ps1
+cd frontend
+npm run build:android
+cd android
+.\gradlew.bat assembleDebug    # app\build\outputs\apk\debug\app-debug.apk
+```
+
+Le téléphone doit joindre le serveur de l'API (réseau interne ou VPN) : saisir son adresse, par exemple `http://helpdesk.dgtcp.local`, à l'écran de connexion.
+
 ## Profils et droits
 
 Le contrôle d'accès est appliqué **côté serveur** (`app/Models/Ticket.php::scopeVisibleTo`, `app/Services/TicketAbilities.php`, middleware `role:`) ; l'interface ne fait qu'afficher les actions autorisées.
@@ -90,7 +128,7 @@ cd backend
 php artisan test
 ```
 
-26 tests, dont les **10 scénarios de recette bloquants** du cahier des charges (`tests/Feature/RecetteTest.php`) et le décompte des heures ouvrées (`tests/Unit/BusinessCalendarTest.php`). Ils utilisent la base `syshelpdesk_test` (voir `phpunit.xml`).
+32 tests, dont les **10 scénarios de recette bloquants** du cahier des charges (`tests/Feature/RecetteTest.php`) et le décompte des heures ouvrées (`tests/Unit/BusinessCalendarTest.php`) et les fonctions v2 (`tests/Feature/WorkspaceTest.php`). Ils utilisent la base `syshelpdesk_test` (voir `phpunit.xml`).
 
 ## Choix provisoires sur les points ouverts (§11 du cahier des charges)
 

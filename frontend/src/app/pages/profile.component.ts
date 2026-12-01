@@ -6,6 +6,7 @@ import { AuthService } from '../core/auth.service';
 import { ToastService } from '../core/ui.service';
 import { UI } from '../shared/ui';
 import { UserPickerComponent } from '../shared/user-picker.component';
+import { PlatformService } from '../core/platform.service';
 
 @Component({
   selector: 'app-profile',
@@ -36,12 +37,24 @@ import { UserPickerComponent } from '../shared/user-picker.component';
       } @else { <p class="faint full">Votre mot de passe est celui de votre compte Windows (Active Directory).</p> }
       <div class="full row" style="justify-content:flex-end"><button class="btn primary" (click)="save()">Enregistrer</button></div>
     </div>
+    <div class="card card-body mt stack">
+      <h3>Préférences</h3>
+      <label class="check"><input type="checkbox" [checked]="platform.theme() === 'dark'" (change)="platform.toggleTheme()" />Thème sombre</label>
+      @if (platform.native) {
+        @if (auth.biometricAvailable()) {
+          <label class="check"><input type="checkbox" [checked]="auth.biometricEnrolled()" (change)="toggleBio()" />Connexion par empreinte digitale ou reconnaissance faciale</label>
+          <span class="faint">Votre session est chiffrée sur ce téléphone et déverrouillée par votre empreinte ou votre visage (30 jours).</span>
+        } @else { <span class="faint">Aucune empreinte ni reconnaissance faciale n'est configurée sur ce téléphone.</span> }
+        <button class="btn" (click)="fullLogout()"><app-icon name="logout" [size]="16" />Se déconnecter de cet appareil</button>
+      }
+    </div>
   </div>
   }`,
   styles: ['.narrow{max-width:860px}'],
 })
 export class ProfileComponent {
   auth = inject(AuthService);
+  platform = inject(PlatformService);
   private api = inject(ApiService);
   private toast = inject(ToastService);
   phone = this.auth.user()?.phone ?? '';
@@ -50,6 +63,19 @@ export class ProfileComponent {
   current = '';
   pwd = '';
   pwd2 = '';
+
+  async toggleBio(): Promise<void> {
+    try {
+      if (this.auth.biometricEnrolled()) { await this.auth.disableBiometric(); this.toast.show('Connexion par empreinte désactivée.'); }
+      else { await this.auth.enrollBiometric(); this.toast.show('Connexion par empreinte activée.'); }
+    } catch (e: any) { this.toast.error(e?.message ?? 'Opération annulée.'); }
+  }
+
+  /** Déconnexion complète : révoque la session et oublie l'empreinte. */
+  async fullLogout(): Promise<void> {
+    if (this.auth.biometricEnrolled()) await this.auth.disableBiometric();
+    await this.auth.logout();
+  }
 
   async save(): Promise<void> {
     const body: any = { phone: this.phone };

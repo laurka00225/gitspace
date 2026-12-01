@@ -24,9 +24,18 @@ class Notifier
     /** Notification interne (cloche). */
     public function inApp(iterable|User|null $users, string $title, string $message, ?Ticket $ticket = null, string $level = 'info'): void
     {
-        foreach ($this->users($users) as $u) {
+        $list = $this->users($users)->reject(fn ($u) => $u->id === auth()->id() && $level === 'info');
+        foreach ($list as $u) {
             $u->notify(new InAppNotification($title, $message, $ticket?->id, $ticket?->number, $level));
         }
+        // Application mobile (FCM), si configurée
+        app(PushService::class)->send($list, $title, $message, array_filter(['ticket_id' => $ticket?->id, 'level' => $level]));
+    }
+
+    /** Abonnés d'un ticket (hors auteur de l'action). */
+    public function watchers(Ticket $t, string $title, string $message, string $level = 'info'): void
+    {
+        $this->inApp($t->watchers()->get()->reject(fn ($w) => $w->id === auth()->id()), $title, $message, $t, $level);
     }
 
     /** Courriel à partir d'un modèle paramétrable. */

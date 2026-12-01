@@ -63,6 +63,9 @@ class TicketWorkflow
         $old = $t->status;
         $t->status = $new;
         $this->event($t, 'statut', ['field' => 'statut', 'old_value' => Ticket::STATUS_LABELS[$old] ?? $old, 'new_value' => Ticket::STATUS_LABELS[$new], 'body' => $why], $u);
+        if ($t->exists && $old !== $new) {
+            $this->notify->watchers($t, "{$t->number} : ".Ticket::STATUS_LABELS[$new], $t->title);
+        }
     }
 
     private function fail(string $field, string $message): never
@@ -236,6 +239,8 @@ class TicketWorkflow
                 && ! $t->approvals()->where('decision', 'en_attente')->exists() && in_array($t->status, [Ticket::QUALIFIE], true)) {
                 $this->requestApproval($t, $u, $d['approver_id'] ?? null);
             }
+
+            $this->autoAssign($t);
 
             // EF-64 : P1 → alerte immédiate
             if ($t->priority === 'P1' && ! $t->flag('p1_alerte')) {
@@ -484,6 +489,7 @@ class TicketWorkflow
         }
         $this->event($t, 'escalade', ['field' => 'niveau', 'old_value' => $from, 'new_value' => $level, 'body' => "Escalade fonctionnelle vers $level".($group ? " ({$group->name})" : '')." — diagnostic : $diagnosis"], $u);
         $t->save();
+        $this->autoAssign($t);
         if ($group) {
             $this->notify->inApp($group->users, "Escalade {$level} : {$t->number}", $t->title, $t, 'warning');
         }
@@ -733,6 +739,10 @@ class TicketWorkflow
     {
         $isRequester = in_array($u->id, [$t->requester_id, $t->beneficiary_id], true) && ! $u->isAgent();
         $e = $this->event($t, $public ? 'reponse' : 'note', ['body' => $body, 'is_public' => $public, 'time_spent' => $minutes], $u);
+        $this->mentions($t, $body, $u);
+        if ($public) {
+            $this->notify->watchers($t, "Nouveau message : {$t->number}", mb_strimwidth($body, 0, 120, '…'));
+        }
         if ($public && ! $isRequester) {
             $this->notify->mail($t->requester, 'point_avancement', $t, ['message' => $body]);
             if ($t->sla_update_minutes && $t->isOpen()) {
@@ -767,6 +777,81 @@ class TicketWorkflow
         $t->save();
 
         return $t;
+    }
+
+    // ------------------------------------------------------------------ Version 2 : fonctions courantes des helpdesks du marché
+
+    /** Affectation automatique au membre du groupe le moins chargé (équilibrage de charge). */
+    public function autoAssign(Ticket $t): void
+    {
+        if (Setting::get('auto_assign') !== '1' || $t->assignee_id || ! $t->group_id || ! $t->isOpen() || $t->status === Ticket::ATTENTE_VALIDATION) {
+            return;
+        }
+        $members = SupportGroup::find($t->group_id)?->users()->where('active', true)->get() ?? collect();
+        if ($members->isEmpty()) {
+            return;
+        }
+        $load = Ticket::query()->whereIn('assignee_id', $members->pluck('id'))->whereNotIn('status', Ticket::DONE)
+            ->selectRaw('assignee_id, count(*) as n')->groupBy('assignee_id')->pluck('n', 'assignee_id');
+        $pick = $members->sortBy(fn ($m) => [(int) ($load[$m->id] ?? 0), $m->id])->first();
+        $t->assignee_id = $pick->id;
+        $t->save();
+        $this->event($t, 'champ', ['field' => 'technicien', 'new_value' => $pick->name, 'body' => 'Affectation automatique (membre du groupe le moins chargé)'], null);
+        $this->notify->inApp($pick, "Ticket affecté : {$t->number}", $t->title, $t);
+    }
+
+    /** Mentions @identifiant dans une note : notification des agents concernés. */
+    private function mentions(Ticket $t, string $body, User $u): void
+    {
+        if (! preg_match_all('/@([A-Za-z0-9._-]{2,60})/', $body, $m)) {
+            return;
+        }
+        $users = User::query()->whereIn('username', array_unique($m[1]))->where('id', '!=', $u->id)->get()
+            ->filter(fn ($x) => $x->isAgent() && $t->isVisibleTo($x));
+        $this->notify->inApp($users, "{$u->name} vous a mentionné", "{$t->number} — ".mb_strimwidth($body, 0, 120, '…'), $t, 'warning');
+    }
+
+    public function follow(Ticket $t, User $who, bool $on, ?User $by = null): void
+    {
+        $on ? $t->watchers()->syncWithoutDetaching([$who->id]) : $t->watchers()->detach($who->id);
+        $this->event($t, 'abonne', ['body' => ($on ? 'Abonné ajouté : ' : 'Abonné retiré : ').$who->name, 'is_public' => true], $by ?? $who);
+        if ($on && $by && $by->id !== $who->id) {
+            $this->notify->inApp($who, "Vous suivez le ticket {$t->number}", $t->title, $t);
+        }
+    }
+
+    /** Étiquettes (créées à la volée). */
+    public function tags(Ticket $t, array $names, User $u): void
+    {
+        $ids = collect($names)->map(fn ($n) => trim(mb_strtolower((string) $n)))->filter()->unique()->take(10)
+            ->map(fn ($n) => \App\Models\Tag::firstOrCreate(['name' => mb_substr($n, 0, 60)])->id);
+        $old = $t->tags()->pluck('name')->implode(', ');
+        $t->tags()->sync($ids);
+        $this->change($t, 'étiquettes', $old ?: null, $t->tags()->pluck('name')->implode(', ') ?: null, $u);
+    }
+
+    /** Fusion d'un doublon dans un ticket principal. */
+    public function merge(Ticket $source, Ticket $target, User $u): Ticket
+    {
+        if ($source->id === $target->id || ! $target->isOpen()) {
+            $this->fail('target_id', 'Le ticket principal doit être un autre ticket ouvert.');
+        }
+        return DB::transaction(function () use ($source, $target, $u) {
+            $source->merged_into_id = $target->id;
+            $source->parent_id = $target->id;
+            $source->cancel_reason = "Fusionné dans {$target->number}";
+            $source->closed_at = now();
+            $this->status($source, Ticket::ANNULE, $u, "Fusionné dans {$target->number}");
+            $source->save();
+            $target->watchers()->syncWithoutDetaching(array_filter([$source->requester_id]));
+            $this->event($target, 'lien', ['body' => "Ticket {$source->number} fusionné ici : {$source->title}
+
+{$source->description}", 'is_public' => false], $u);
+            $source->attachments()->update(['attachable_id' => $target->id]);
+            $this->notify->mail($source->requester, 'annulation', $source, ['motif' => "Votre saisine est regroupée avec le ticket {$target->number}, que vous suivez désormais."]);
+
+            return $target;
+        });
     }
 
     public function escalateHierarchy(Ticket $t, string $to, string $trigger): void

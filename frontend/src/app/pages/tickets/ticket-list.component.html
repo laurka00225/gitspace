@@ -1,0 +1,126 @@
+<div class="page">
+  <div class="page-head">
+    <div><h1>{{ mine() ? 'Mes demandes' : 'Tickets' }}</h1>
+      <div class="sub">{{ page()?.total ?? 0 }} ticket(s){{ mine() ? '' : ' — incidents et demandes de service' }}</div></div>
+    <div class="row">
+      @if (!mine()) {
+        <div class="seg">
+          <button [class.on]="view() === 'list'" (click)="setView('list')" title="Liste"><app-icon name="list" [size]="16" />Liste</button>
+          <button [class.on]="view() === 'kanban'" (click)="setView('kanban')" title="Tableau Kanban"><app-icon name="kanban" [size]="16" />Kanban</button>
+        </div>
+      }
+      @if (!mine() && canExport()) { <button class="btn" (click)="exportCsv()"><app-icon name="download" />Excel</button> }
+      @if (canCreate()) { <a class="btn primary" routerLink="/tickets/nouveau"><app-icon name="plus" />{{ mine() ? 'Nouvelle saisine' : 'Enregistrer une saisine' }}</a> }
+    </div>
+  </div>
+
+  @if (!mine()) {
+    <div class="chips mb">
+      @for (s of scopes; track s.key) {
+        <button class="chip" [class.active]="f.scope === s.key" (click)="setScope(s.key)">{{ s.label }}</button>
+      }
+    </div>
+  }
+
+  <div class="card">
+    <div class="filters">
+      <div class="search-in"><app-icon name="search" [size]="16" /><input class="input" placeholder="Numéro, titre, description…" [(ngModel)]="f.q" (keyup.enter)="apply()" /></div>
+      @if (view() === 'list') {
+        <select class="input" [(ngModel)]="f.status" (change)="apply()"><option value="">Tous les statuts</option>
+          @for (s of statuses(); track s[0]) { <option [value]="s[0]">{{ s[1] }}</option> }</select>
+      }
+      <select class="input" [(ngModel)]="f.type" (change)="apply()"><option value="">Incidents et demandes</option><option value="incident">Incidents</option><option value="demande">Demandes</option></select>
+      @if (!mine()) {
+        <select class="input" [(ngModel)]="f.priority" (change)="apply()"><option value="">Toutes priorités</option>@for (p of ['P1','P2','P3','P4']; track p) { <option [value]="p">{{ p }}</option> }</select>
+        <select class="input" [(ngModel)]="f.category_id" (change)="apply()"><option value="">Toutes catégories</option>
+          @for (c of lookups.data()?.categories; track c.id) { <option [value]="c.id">{{ c.name }}</option> }</select>
+        <select class="input" [(ngModel)]="f.group_id" (change)="apply()"><option value="">Tous les groupes</option>
+          @for (g of lookups.data()?.groups; track g.id) { <option [value]="g.id">{{ g.name }}</option> }</select>
+      }
+      @if (f.tag) { <span class="tagchip">{{ f.tag }} <button class="x" (click)="f.tag = ''; apply()">×</button></span> }
+      @if (hasFilters()) { <button class="btn ghost" (click)="reset()"><app-icon name="x" [size]="16" />Effacer</button> }
+    </div>
+
+    @if (selected().size) {
+      <div class="bulkbar">
+        <strong>{{ selected().size }} sélectionné(s)</strong>
+        <button class="btn sm" (click)="bulk('take_charge')"><app-icon name="user" [size]="14" />Prendre en charge</button>
+        <select class="input sm" [(ngModel)]="bulkAssignee"><option [ngValue]="null">Affecter à…</option>@for (a of lookups.data()?.agents; track a.id) { <option [ngValue]="a.id">{{ a.name }}</option> }</select>
+        <button class="btn sm" [disabled]="!bulkAssignee" (click)="assignTo()">Affecter</button>
+        @if (bulkTag()) {
+          <input class="input sm" placeholder="étiquette" [(ngModel)]="bulkTagText" (keyup.enter)="bulk('tags', { tags: [bulkTagText] })" />
+          <button class="btn sm primary" [disabled]="!bulkTagText.trim()" (click)="bulk('tags', { tags: [bulkTagText] })">OK</button>
+        } @else { <button class="btn sm" (click)="bulkTag.set(true)"><app-icon name="tag" [size]="14" />Étiqueter</button> }
+        <button class="btn sm" (click)="bulk('follow')"><app-icon name="bell" [size]="14" />Suivre</button>
+        <span class="spacer"></span>
+        <button class="btn ghost sm" (click)="clearSel()">Désélectionner</button>
+      </div>
+    }
+
+    @if (view() === 'list' || mine()) {
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr>
+            @if (auth.isAgent() && !mine()) { <th class="cb"><input type="checkbox" [checked]="allChecked()" (change)="toggleAll()" aria-label="Tout sélectionner" /></th> }
+            <th class="sortable" (click)="sort('number')">N°</th>
+            <th>Prio.</th><th>Sujet</th><th>Statut</th>
+            @if (!mine()) { <th>Demandeur</th><th>Affecté à</th> } @else { <th>Technicien</th> }
+            <th class="sortable" (click)="sort('registered_at')">Enregistré</th><th>Délai</th>
+          </tr></thead>
+          <tbody>
+            @for (t of page()?.data; track t.id) {
+              <tr class="link" [class.sel]="selected().has(t.id)" (click)="router.navigate(['/tickets', t.id])">
+                @if (auth.isAgent() && !mine()) { <td class="cb" (click)="toggle(t.id, $event)"><input type="checkbox" [checked]="selected().has(t.id)" /></td> }
+                <td class="mono nowrap">{{ t.number }}</td>
+                <td><app-prio [value]="t.priority" /></td>
+                <td class="title-cell">
+                  @if (t.is_security) { <app-icon name="shield" [size]="14" class="sec" /> }
+                  {{ t.title }}
+                  <small>{{ t.type === 'incident' ? 'Incident' : t.type === 'demande' ? 'Demande' : 'À qualifier' }}{{ t.catalog ? ' · ' + t.catalog : t.category ? ' · ' + t.category : '' }} · {{ channel(t.channel) }}
+                    @for (g of $any(t).tags; track g) { <span class="tagchip xs" (click)="filterTag(g, $event)">{{ g }}</span> }</small>
+                </td>
+                <td><app-status [status]="t.status" [label]="t.status_label" /></td>
+                @if (!mine()) { <td>{{ t.requester }}</td><td>{{ t.assignee ?? '' }}<small class="faint block">{{ t.group }}</small></td> }
+                @else { <td>{{ t.assignee ?? '—' }}</td> }
+                <td class="nowrap">{{ t.registered_at | date: 'dd/MM/yy HH:mm' }}</td>
+                <td><app-sla [sla]="t.sla" /></td>
+              </tr>
+            } @empty {
+              @if (!loading()) { <tr><td colspan="9"><app-empty text="Aucun ticket ne correspond à ces critères." /></td></tr> }
+            }
+            @if (loading() && !page()) { @for (i of [1,2,3,4,5]; track i) { <tr><td colspan="9"><div class="skeleton"></div></td></tr> } }
+          </tbody>
+        </table>
+      </div>
+      @if (page(); as p) {
+        @if (p.last_page > 1) {
+          <div class="card-foot row between">
+            <span class="faint">Page {{ p.current_page }} / {{ p.last_page }}</span>
+            <div class="row">
+              <button class="btn sm" [disabled]="p.current_page <= 1" (click)="goPage(p.current_page - 1)">Précédent</button>
+              <button class="btn sm" [disabled]="p.current_page >= p.last_page" (click)="goPage(p.current_page + 1)">Suivant</button>
+            </div>
+          </div>
+        }
+      }
+    } @else {
+      <div class="board">
+        @for (col of board(); track col.key) {
+          <div class="col">
+            <div class="col-head"><span>{{ col.label }}</span><span class="count">{{ col.items.length }}</span></div>
+            <div class="col-body">
+              @for (t of col.items; track t.id) {
+                <a class="kcard" [routerLink]="['/tickets', t.id]" [class.late]="t.sla.state === 'depasse'" [class.risk]="t.sla.state === 'risque'">
+                  <div class="row between"><span class="mono faint">{{ t.number }}</span><app-prio [value]="t.priority" /></div>
+                  <strong>@if (t.is_security) { <app-icon name="shield" [size]="13" class="sec" /> }{{ t.title }}</strong>
+                  @if ($any(t).tags?.length) { <div class="row">@for (g of $any(t).tags; track g) { <span class="tagchip xs">{{ g }}</span> }</div> }
+                  <div class="row between"><span class="who"><span class="av">{{ (t.assignee ?? '?')[0] }}</span>{{ t.assignee ?? 'Non affecté' }}</span><app-sla [sla]="t.sla" [compact]="true" /></div>
+                </a>
+              } @empty { <div class="col-empty">—</div> }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

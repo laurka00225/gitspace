@@ -76,6 +76,19 @@ class TicketAbilities
             $a[] = 'reply';
             $a[] = 'link';
             $a[] = 'downtime';
+            $a[] = 'tags';
+            if ($n1 || $n2 || $manager) {
+                $a[] = 'merge';
+            }
+        }
+
+        if ($worker && $open) {
+            $a[] = 'add_watcher';
+        }
+
+        // Abonnement (suivre le ticket) pour les agents qui y ont accès
+        if ($u->isAgent() && $open) {
+            $a[] = 'follow';
         }
 
         if ($worker && $s === Ticket::RESOLU) {
@@ -91,6 +104,7 @@ class TicketAbilities
             }
             if ($open) {
                 $a[] = 'comment';
+                $a[] = 'add_watcher';
             }
             if ($s === Ticket::NOUVEAU) {
                 $a[] = 'cancel';

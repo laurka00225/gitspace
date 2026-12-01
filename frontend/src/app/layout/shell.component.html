@@ -1,9 +1,10 @@
-<div class="layout" [class.menu-open]="menuOpen()">
+<div class="layout" [class.menu-open]="menuOpen()" [class.native]="platform.native">
   <aside class="sidebar">
     <a class="brand" routerLink="/">
       <span class="logo"><app-icon name="layers" [size]="20" /></span>
       <span><strong>SysHelpdesk</strong><small>Service Système · DSI</small></span>
     </a>
+    <button class="quick" (click)="palette.set(true)"><app-icon name="search" [size]="15" />Recherche rapide<kbd>{{ isMac ? '⌘' : 'Ctrl' }} K</kbd></button>
     <nav>
       @for (item of nav(); track item.link) {
         <a [routerLink]="item.link" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!item.exact }">
@@ -13,11 +14,11 @@
     </nav>
     <div class="side-foot">
       @if (auth.user()?.on_call?.phone) {
-        <div class="oncall">
+        <a class="oncall" [href]="'tel:' + auth.user()?.on_call?.phone">
           <app-icon name="phone" [size]="16" />
           <div><small>Astreinte (urgences P1)</small><strong>{{ auth.user()?.on_call?.phone }}</strong>
             @if (auth.user()?.on_call?.name) { <small>{{ auth.user()?.on_call?.name }}</small> }</div>
-        </div>
+        </a>
       }
     </div>
   </aside>
@@ -26,23 +27,29 @@
   <div class="main">
     <header class="topbar">
       <button class="btn ghost icon burger" (click)="menuOpen.set(!menuOpen())" aria-label="Menu"><app-icon name="menu" /></button>
-      <form class="search" (ngSubmit)="doSearch()">
-        <app-icon name="search" [size]="16" />
-        <input [(ngModel)]="search" name="q" placeholder="Rechercher un ticket (numéro, titre…)" aria-label="Rechercher" />
-      </form>
+      <button class="search" (click)="palette.set(true)">
+        <app-icon name="search" [size]="16" /><span>Rechercher un ticket, un article…</span><kbd>{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
+      </button>
       <div class="spacer"></div>
+
+      <button class="btn ghost icon theme-btn" (click)="platform.toggleTheme()" [attr.aria-label]="platform.theme() === 'dark' ? 'Thème clair' : 'Thème sombre'" [title]="platform.theme() === 'dark' ? 'Thème clair' : 'Thème sombre'">
+        <app-icon [name]="platform.theme() === 'dark' ? 'sun' : 'moon'" />
+      </button>
 
       <div class="pop-wrap">
         <button class="btn ghost icon bell" (click)="bellOpen.set(!bellOpen()); userOpen.set(false)" aria-label="Notifications">
           <app-icon name="bell" />
-          @if (unread()) { <span class="dot-count">{{ unread() > 9 ? '9+' : unread() }}</span> }
+          @if (notif.unread()) { <span class="dot-count">{{ notif.unread() > 9 ? '9+' : notif.unread() }}</span> }
         </button>
         @if (bellOpen()) {
           <div class="popover notif">
             <div class="pop-head"><strong>Notifications</strong>
-              @if (unread()) { <button class="btn ghost sm" (click)="readAll()">Tout marquer comme lu</button> }</div>
+              @if (notif.unread()) { <button class="btn ghost sm" (click)="notif.read()">Tout marquer comme lu</button> }</div>
+            @if (!platform.native && !notif.desktopAllowed()) {
+              <button class="desk" (click)="notif.enableDesktop()"><app-icon name="bell" [size]="15" />Recevoir les alertes sur le bureau</button>
+            }
             <div class="pop-list">
-              @for (n of notifications(); track n.id) {
+              @for (n of notif.items(); track n.id) {
                 <button class="notif-item" [class.unread]="!n.read" (click)="openNotification(n)">
                   <span class="lvl {{ n.level }}"></span>
                   <span class="txt"><strong>{{ n.title }}</strong><span>{{ n.message }}</span><small>{{ n.created_at | ago }}</small></span>
@@ -64,7 +71,8 @@
             <div class="pop-head col"><strong>{{ auth.user()?.name }}</strong><small class="faint">{{ auth.user()?.email }}</small>
               <div class="chips">@for (r of auth.user()?.role_labels; track r) { <span class="badge">{{ r }}</span> }</div></div>
             <a routerLink="/profil" class="menu-item"><app-icon name="user" [size]="16" />Mon profil</a>
-            <button class="menu-item" (click)="auth.logout()"><app-icon name="logout" [size]="16" />Se déconnecter</button>
+            <button class="menu-item" (click)="platform.toggleTheme()"><app-icon [name]="platform.theme() === 'dark' ? 'sun' : 'moon'" [size]="16" />Thème {{ platform.theme() === 'dark' ? 'clair' : 'sombre' }}</button>
+            <button class="menu-item" (click)="auth.logout()"><app-icon [name]="platform.native && auth.biometricEnrolled() ? 'lock' : 'logout'" [size]="16" />{{ platform.native && auth.biometricEnrolled() ? 'Verrouiller' : 'Se déconnecter' }}</button>
           </div>
         }
       </div>
@@ -77,7 +85,19 @@
 
     <main><router-outlet /></main>
   </div>
+
+  @if (platform.native) {
+    <nav class="tabbar">
+      @for (t of tabs(); track t.link) {
+        <a [routerLink]="t.link" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: t.exact }" [class.main]="$any(t).main">
+          <span class="ti"><app-icon [name]="t.icon" [size]="$any(t).main ? 24 : 20" /></span><span>{{ t.label }}</span>
+        </a>
+      }
+    </nav>
+  }
 </div>
+
+@if (palette()) { <app-command-palette (closed)="palette.set(false)" /> }
 
 <div class="toasts" aria-live="polite">
   @for (t of toasts.items(); track t.id) {

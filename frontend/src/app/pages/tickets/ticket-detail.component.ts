@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DatePipe, DecimalPipe } from '@angular/common';
@@ -12,7 +12,7 @@ import { UserPickerComponent } from '../../shared/user-picker.component';
 import { DynamicFieldsComponent } from '../../shared/dynamic-fields.component';
 
 type Dialog = null | 'qualify' | 'prioritize' | 'assign' | 'escalate' | 'supplier' | 'suspend' | 'workaround' | 'resolve' | 'refuse_resolution'
-  | 'reopen' | 'redirect' | 'cancel' | 'change_approver' | 'approve' | 'refuse_approval' | 'security' | 'link' | 'downtime' | 'article' | 'close';
+  | 'reopen' | 'redirect' | 'cancel' | 'change_approver' | 'approve' | 'refuse_approval' | 'security' | 'link' | 'downtime' | 'article' | 'close' | 'merge' | 'watcher';
 
 @Component({
   selector: 'app-ticket-detail',
@@ -21,7 +21,7 @@ type Dialog = null | 'qualify' | 'prioritize' | 'assign' | 'escalate' | 'supplie
   templateUrl: './ticket-detail.component.html',
   styleUrl: './ticket-detail.component.scss',
 })
-export class TicketDetailComponent implements OnInit {
+export class TicketDetailComponent implements OnInit, OnDestroy {
   private api = inject(ApiService);
   private route = inject(ActivatedRoute);
   router = inject(Router);
@@ -77,9 +77,84 @@ export class TicketDetailComponent implements OnInit {
     return null;
   });
 
+  // v2 : présence, réponses types, étiquettes, abonnés
+  readonly viewers = signal<any[]>([]);
+  readonly stale = signal(false);
+  readonly canned = signal<any[]>([]);
+  readonly cannedOpen = signal(false);
+  readonly tagEdit = signal(false);
+  readonly allTags = signal<string[]>([]);
+  tagText = '';
+  cannedQ = '';
+  private beat: any;
+
   async ngOnInit(): Promise<void> {
     this.lk.load();
-    this.route.paramMap.subscribe((p) => this.load(Number(p.get('id'))));
+    this.route.paramMap.subscribe((p) => { this.stale.set(false); this.load(Number(p.get('id'))); });
+    this.beat = setInterval(() => this.heartbeat(), 20000);
+  }
+
+  ngOnDestroy(): void { clearInterval(this.beat); }
+
+  /** Détection de collision et rafraîchissement en direct. */
+  async heartbeat(): Promise<void> {
+    const t = this.t();
+    if (!t || document.visibilityState !== 'visible') return;
+    try {
+      const r = await this.api.post(`/tickets/${t.id}/presence`, { typing: !!this.reply.trim() });
+      this.viewers.set(r.viewers);
+      if (r.updated_at && t.updated_at && new Date(r.updated_at) > new Date(t.updated_at)) {
+        if (!this.reply.trim() && !this.dialog()) await this.load();
+        else this.stale.set(true);
+      }
+    } catch { /* ignoré */ }
+  }
+
+  async refreshNow(): Promise<void> { this.stale.set(false); await this.load(); }
+
+  async openCanned(): Promise<void> {
+    this.cannedOpen.set(!this.cannedOpen());
+    if (!this.canned().length) { try { this.canned.set(await this.api.get('/canned')); } catch { /* ignoré */ } }
+  }
+
+  filteredCanned(): any[] {
+    const q = this.cannedQ.toLowerCase();
+    return this.canned().filter((c) => !q || c.title.toLowerCase().includes(q) || c.body.toLowerCase().includes(q));
+  }
+
+  useCanned(c: any): void {
+    const t = this.t();
+    const vars: Record<string, string> = { demandeur: t.requester?.name ?? '', numero: t.number, titre: t.title, agent: this.auth.user()?.name ?? '', priorite: t.priority ?? '' };
+    const text = c.body.replace(/\{\{\s*(\w+)\s*\}\}/g, (_: string, k: string) => vars[k] ?? '');
+    this.reply = this.reply ? this.reply + '\n\n' + text : text;
+    this.replyPublic.set(true);
+    this.cannedOpen.set(false);
+    this.api.post(`/canned/${c.id}/use`).catch(() => {});
+  }
+
+  async startTags(): Promise<void> {
+    this.tagText = (this.t().tags ?? []).join(', ');
+    this.tagEdit.set(true);
+    try { this.allTags.set((await this.api.get<any[]>('/tags')).map((x) => x.name)); } catch { /* ignoré */ }
+  }
+
+  async saveTags(): Promise<void> {
+    const tags = this.tagText.split(/[,;]/).map((s) => s.trim()).filter(Boolean);
+    await this.act('tags', { tags }, 'Étiquettes enregistrées.');
+    this.tagEdit.set(false);
+  }
+
+  addTag(name: string): void {
+    const list = this.tagText.split(/[,;]/).map((s) => s.trim()).filter(Boolean);
+    if (!list.includes(name)) list.push(name);
+    this.tagText = list.join(', ');
+  }
+
+  stepIndex(): number {
+    const p = this.t()?.progress ?? [];
+    let i = -1;
+    p.forEach((s: any, k: number) => { if (s.at) i = k; });
+    return i;
   }
 
   async load(id = this.t()?.id): Promise<void> {

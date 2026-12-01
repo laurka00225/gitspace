@@ -55,6 +55,11 @@ class User extends Authenticatable
         return $this->belongsToMany(SupportGroup::class);
     }
 
+    public function devices()
+    {
+        return $this->hasMany(Device::class);
+    }
+
     public function roleCodes(): array
     {
         if ($this->roleCodes === null) {
