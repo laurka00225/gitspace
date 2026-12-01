@@ -23,7 +23,7 @@ import { IconComponent } from '../shared/icon.component';
           <li><app-icon name="book" [size]="16" />Base de connaissances et auto-assistance</li>
         </ul>
       </div>
-      <small>DGTCP — Direction des Systèmes d'Information</small>
+      <small>Direction Générale du Trésor et de la Comptabilité Publique (DGTCP) — Direction des Systèmes d'Information</small>
     </section>
     <section class="panel">
       @if (offerBiometric()) {
