@@ -1,0 +1,152 @@
+<div class="page narrow">
+  <div class="page-head">
+    <div>
+      <a routerLink="/" class="back"><app-icon name="arrowLeft" [size]="16" />Retour</a>
+      <h1>{{ auth.isAgent() ? 'Enregistrer une saisine' : 'Nouvelle saisine' }}</h1>
+      <div class="sub">Aucune intervention sans ticket : chaque demande reçoit un numéro et un accusé de réception.</div>
+    </div>
+  </div>
+
+  <!-- 1. Nature -->
+  <section class="card step">
+    <div class="step-head"><span class="num">1</span><h2>Que souhaitez-vous signaler ?</h2></div>
+    <div class="types">
+      <button type="button" class="type" [class.on]="type() === 'incident'" (click)="setType('incident')">
+        <span class="ic danger"><app-icon name="alert" [size]="22" /></span>
+        <span><strong>Un incident</strong><small>Quelque chose ne fonctionne pas ou fonctionne mal (panne, lenteur, message d'erreur, virus…)</small></span>
+      </button>
+      <button type="button" class="type" [class.on]="type() === 'demande'" (click)="setType('demande')">
+        <span class="ic primary"><app-icon name="plus" [size]="22" /></span>
+        <span><strong>Une demande de service</strong><small>Compte, droit d'accès, installation, restauration, matériel, information…</small></span>
+      </button>
+    </div>
+    @if (auth.isAgent()) {
+      <p class="faint mt">Si vous ne savez pas encore, laissez vide : la saisine sera qualifiée ensuite.</p>
+    }
+  </section>
+
+  @if (type() === 'demande') {
+    <section class="card step">
+      <div class="step-head"><span class="num">2</span><h2>Catégorie de la demande</h2></div>
+      <div class="catalog">
+        @for (c of lk.data()?.catalog; track c.id) {
+          <button type="button" class="cat" [class.on]="catalogItem()?.id === c.id" (click)="pickCatalog(c)">
+            <strong>{{ c.name }}</strong>
+            <small>{{ c.examples }}</small>
+            <span class="meta">
+              <span class="badge">Réalisation : {{ minutes(c.realization_minutes) }}</span>
+              @if (c.approval !== 'none') { <span class="badge violet">Validation : {{ approvalLabels[c.approval] }}</span> }
+            </span>
+          </button>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Description -->
+  <section class="card step">
+    <div class="step-head"><span class="num">{{ type() === 'demande' ? 3 : 2 }}</span><h2>Description</h2></div>
+    <div class="form-grid">
+      @if (type() !== 'demande') {
+        <div class="field">
+          <label>Domaine concerné</label>
+          <select class="input" [ngModel]="categoryId()" (ngModelChange)="onCategory($event)">
+            <option [ngValue]="null">— Je ne sais pas —</option>
+            @for (c of lk.data()?.categories; track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label>Service informatique concerné</label>
+          <select class="input" [(ngModel)]="t.it_service_id" (ngModelChange)="lookAround()">
+            <option [ngValue]="null">— Non précisé —</option>
+            @for (s of services(); track s.id) { <option [ngValue]="s.id">{{ s.name }}{{ s.critical ? ' (critique)' : '' }}</option> }
+          </select>
+        </div>
+      }
+      @if (isSecurity()) {
+        <div class="full alert danger"><app-icon name="shield" [size]="16" />Incident de sécurité : n'éteignez pas le poste, débranchez-le du réseau si possible. Le RSSI sera alerté immédiatement.</div>
+      }
+      <div class="field full">
+        <label class="req">Titre</label>
+        <input class="input" [(ngModel)]="t.title" (ngModelChange)="lookAround()" maxlength="200" placeholder="Ex. : Impossible d'accéder au partage COMPTA" />
+      </div>
+      <div class="field full">
+        <label class="req">Description</label>
+        <textarea class="input" rows="4" [(ngModel)]="t.description" placeholder="Que se passe-t-il ? Depuis quand ? Combien de personnes sont concernées ?"></textarea>
+      </div>
+      @if (type() !== 'demande') {
+        <div class="field"><label>Symptômes</label><textarea class="input" rows="2" [(ngModel)]="t.symptoms"></textarea></div>
+        <div class="field"><label>Message d'erreur</label><textarea class="input" rows="2" [(ngModel)]="t.error_message"></textarea></div>
+        <div class="field"><label>Poste concerné</label><input class="input" [(ngModel)]="t.workstation" placeholder="Ex. : PC-COMPTA-12" /></div>
+      }
+    </div>
+
+    @if (catalogItem(); as c) {
+      @if (c.form_fields?.length) {
+        <div class="divider"></div>
+        <h3 class="mb">Informations pour « {{ c.name }} »</h3>
+        <app-dynamic-fields [fields]="c.form_fields" [model]="form" [agent]="auth.isAgent()" />
+      }
+      @if (c.identity_check) {
+        <div class="alert info mt"><app-icon name="lock" [size]="16" />Par sécurité, le support vérifiera votre identité avant toute réinitialisation.</div>
+      }
+      @if (c.approval !== 'none') {
+        <div class="alert info mt"><app-icon name="checkCircle" [size]="16" />Cette demande sera soumise à la validation : {{ approvalLabels[c.approval] }}. Le délai de réalisation court à partir de la validation.</div>
+      }
+    }
+
+    <div class="divider"></div>
+    <div class="row">
+      <label class="btn sm"><app-icon name="paperclip" [size]="15" />Joindre des fichiers / captures<input type="file" multiple hidden (change)="addFiles($event)" /></label>
+      @for (f of files(); track $index) { <span class="badge">{{ f.name }} <button type="button" class="x" (click)="removeFile($index)">×</button></span> }
+    </div>
+  </section>
+
+  @if (similar().length || articles().length) {
+    <section class="grid cols-2">
+      @if (articles().length) {
+        <div class="card hint-card"><div class="card-head"><h3><app-icon name="sparkles" />Ces solutions peuvent vous aider</h3></div>
+          <div class="card-body stack">@for (a of articles(); track a.id) { <a [routerLink]="['/connaissances', a.id]" target="_blank">{{ a.title }}</a> }</div></div>
+      }
+      @if (similar().length) {
+        <div class="card hint-card"><div class="card-head"><h3><app-icon name="link" />Saisines ouvertes similaires</h3></div>
+          <div class="card-body stack">@for (s of similar(); track s.id) { <a [routerLink]="['/tickets', s.id]" target="_blank"><span class="mono">{{ s.number }}</span> — {{ s.title }} <span class="faint">({{ s.status_label }})</span></a> }
+            <span class="faint">Un incident général est peut-être déjà en cours de traitement.</span></div></div>
+      }
+    </section>
+  }
+
+  @if (auth.isAgent()) {
+    <section class="card step">
+      <div class="step-head"><span class="num"><app-icon name="user" [size]="15" /></span><h2>Saisie par le support</h2></div>
+      <label class="check mb"><input type="checkbox" [ngModel]="agentMode()" (ngModelChange)="agentMode.set($event)" />Saisine pour le compte d'un demandeur (téléphone, visite, courrier)</label>
+      @if (agentMode()) {
+        <div class="form-grid">
+          <div class="field"><label class="req">Demandeur</label><app-user-picker [(value)]="requesterId" /></div>
+          <div class="field"><label>Canal</label>
+            <select class="input" [(ngModel)]="channel"><option value="telephone">Téléphone</option><option value="visite">Visite</option><option value="courrier">Courrier</option><option value="courriel">Courriel</option></select></div>
+          <div class="field"><label>Heure réelle de la saisine</label><input class="input" type="datetime-local" [(ngModel)]="registeredAt" />
+            <span class="help">Modifiable si l'appel est antérieur (tracé dans l'historique).</span></div>
+        </div>
+      }
+      @if (type()) {
+        <div class="divider"></div>
+        <label class="check mb"><input type="checkbox" [ngModel]="qualifyNow()" (ngModelChange)="qualifyNow.set($event)" />Qualifier maintenant</label>
+        @if (qualifyNow()) {
+          @if (type() === 'incident') {
+            <app-priority-picker [(impact)]="impact" [(gravity)]="gravity" [(doubtImpact)]="doubtImpact" [(doubtGravity)]="doubtGravity" [(spread)]="spread" [security]="isSecurity()" />
+          }
+          <div class="field mt" style="max-width:360px"><label>Groupe d'affectation</label>
+            <select class="input" [(ngModel)]="groupId"><option [ngValue]="null">Groupe par défaut de la catégorie</option>
+              @for (g of lk.data()?.groups; track g.id) { <option [ngValue]="g.id">{{ g.name }}</option> }</select></div>
+        }
+      }
+    </section>
+  }
+
+  @if (error()) { <div class="alert danger"><app-icon name="alert" [size]="16" />{{ error() }}</div> }
+  <div class="row actions">
+    <a class="btn" routerLink="/">Annuler</a>
+    <button class="btn primary" (click)="submit()" [disabled]="busy()"><app-icon name="send" [size]="16" />{{ busy() ? 'Enregistrement…' : 'Envoyer la saisine' }}</button>
+  </div>
+</div>

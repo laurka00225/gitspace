@@ -1,0 +1,17 @@
+.d { display: block; }
+.ref { display: flex; gap: 16px; align-items: flex-start; }
+.side { width: 230px; padding: 8px; display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; }
+.side button { text-align: left; border: 0; background: none; padding: 9px 12px; border-radius: 8px; font: inherit; font-weight: 550; color: var(--text-2); cursor: pointer; }
+.side button:hover { background: var(--surface-2); }
+.side button.on { background: var(--primary-50); color: var(--primary); }
+.grow { flex: 1; min-width: 0; }
+@media (max-width: 900px) { .ref { flex-direction: column; } .side { width: 100%; flex-direction: row; flex-wrap: wrap; } }
+.input.sm { height: 32px; width: 110px; }
+.matrix { border-collapse: separate; border-spacing: 6px; }
+.matrix th { text-align: left; font-size: 12.5px; color: var(--text-2); padding: 4px 8px; }
+.prio-sel { border: 0; border-radius: 8px; color: #fff; font-weight: 700; padding: 8px 14px; cursor: pointer; font: inherit; }
+.prio-sel.P1 { background: var(--p1); } .prio-sel.P2 { background: var(--p2); } .prio-sel.P3 { background: var(--p3); } .prio-sel.P4 { background: var(--p4); }
+.prio-sel option { color: var(--text); background: #fff; }
+.members { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; max-height: 220px; overflow: auto; padding: 4px; }
+@media (max-width: 760px) { .members { grid-template-columns: 1fr; } }
+.detail { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }

@@ -1,0 +1,25 @@
+.narrow { max-width: 980px; }
+.back { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 13px; margin-bottom: 8px; }
+.step { padding: 20px 22px; margin-bottom: 16px; }
+.step-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.num { width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+.types { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 760px) { .types { grid-template-columns: 1fr; } }
+.type { display: flex; gap: 14px; align-items: flex-start; text-align: left; padding: 16px; border: 1.5px solid var(--border-strong); border-radius: 12px; background: #fff; cursor: pointer; font: inherit; color: var(--text); transition: border-color .12s, box-shadow .12s; }
+.type:hover { border-color: #9fb4ea; }
+.type.on { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-100); }
+.type strong { display: block; font-size: 15px; margin-bottom: 2px; }
+.type small { color: var(--text-2); }
+.ic { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.ic.danger { background: var(--danger-50); color: var(--danger); }
+.ic.primary { background: var(--primary-50); color: var(--primary); }
+.catalog { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 900px) { .catalog { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .catalog { grid-template-columns: 1fr; } }
+.cat { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 12px 14px; border: 1.5px solid var(--border-strong); border-radius: 10px; background: #fff; cursor: pointer; font: inherit; color: var(--text); }
+.cat small { color: var(--text-3); }
+.cat.on { border-color: var(--primary); background: var(--primary-50); }
+.cat .meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.hint-card { margin-bottom: 16px; border-color: #c9d7fb; background: #fbfcff; }
+.actions { justify-content: flex-end; margin-top: 8px; }
+.x { border: 0; background: none; cursor: pointer; font-size: 15px; line-height: 1; color: var(--text-3); }

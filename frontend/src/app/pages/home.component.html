@@ -1,0 +1,141 @@
+@if (isStaff()) {
+<div class="page">
+  <div class="page-head">
+    <div><h1>{{ hello() }}</h1><div class="sub">Tableau de bord opérationnel — situation en temps réel</div></div>
+    <div class="row">
+      @if (auth.isAgent()) { <a class="btn primary" routerLink="/tickets/nouveau"><app-icon name="plus" />Enregistrer une saisine</a> }
+    </div>
+  </div>
+
+  @if (dash(); as d) {
+    @if (d.p1?.length) {
+      <div class="alert danger mb"><app-icon name="zap" />
+        <div><strong>{{ d.p1.length }} incident(s) critique(s) P1 en cours.</strong>
+          @for (t of d.p1; track t.id) { <div><a [routerLink]="['/tickets', t.id]">{{ t.number }}</a> — {{ t.title }} · {{ t.assignee || 'non affecté' }}</div> }
+        </div>
+      </div>
+    }
+
+    <div class="grid cols-4">
+      <div class="card kpi clickable" (click)="go('open')"><span class="label"><app-icon name="ticket" [size]="15" />Tickets ouverts</span><span class="value">{{ d.totals.open }}</span><span class="hint">{{ d.totals.received_today }} reçus aujourd'hui · {{ d.totals.resolved_today }} résolus</span></div>
+      <div class="card kpi clickable" (click)="go('to_qualify')" [class.accent-warn]="d.totals.to_qualify"><span class="label"><app-icon name="inbox" [size]="15" />À qualifier</span><span class="value">{{ d.totals.to_qualify }}</span><span class="hint">sous 2 h ouvrées</span></div>
+      <div class="card kpi clickable accent-warn" (click)="go('at_risk')"><span class="label"><app-icon name="clock" [size]="15" />À risque (≥ 75 %)</span><span class="value">{{ d.totals.at_risk }}</span><span class="hint">escalade déclenchée</span></div>
+      <div class="card kpi clickable" [class.accent-danger]="d.totals.late" (click)="go('late')"><span class="label"><app-icon name="alert" [size]="15" />En retard</span><span class="value">{{ d.totals.late }}</span><span class="hint">délai dépassé</span></div>
+      <div class="card kpi clickable" (click)="go('assigned')"><span class="label"><app-icon name="user" [size]="15" />Affectés à moi</span><span class="value">{{ d.totals.mine }}</span></div>
+      <div class="card kpi clickable" (click)="go('unassigned')"><span class="label"><app-icon name="users" [size]="15" />Non affectés</span><span class="value">{{ d.totals.unassigned }}</span></div>
+      <div class="card kpi"><span class="label"><app-icon name="pause" [size]="15" />Suspendus</span><span class="value">{{ d.totals.suspended }}</span><span class="hint">attente demandeur / fournisseur</span></div>
+      <div class="card kpi clickable" routerLink="/rapports"><span class="label"><app-icon name="file" [size]="15" />Rapports d'incident à rendre</span><span class="value">{{ d.totals.reports_due }}</span></div>
+    </div>
+
+    <div class="grid dash-grid mt">
+      <div class="card">
+        <div class="card-head"><h3><app-icon name="activity" />Activité des 14 derniers jours</h3>
+          <div class="legend"><span class="lg rec"></span>Reçus <span class="lg res"></span>Résolus</div></div>
+        <div class="card-body">
+          <div class="trend">
+            @for (p of d.trend; track p.date) {
+              <div class="col" [title]="(p.date | date: 'EEE d MMM') + ' : ' + p.received + ' reçus, ' + p.resolved + ' résolus'">
+                <div class="bars"><span class="rec" [style.height.%]="p.received * 100 / trendMax()"></span><span class="res" [style.height.%]="p.resolved * 100 / trendMax()"></span></div>
+                <small>{{ p.date | date: 'd/MM' }}</small>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3><app-icon name="flag" />Par priorité</h3></div>
+        <div class="card-body stack">
+          @for (p of ['P1','P2','P3','P4']; track p) {
+            <div class="hbar"><app-prio [value]="p" /><div class="track"><span class="{{ p }}" [style.width.%]="(d.by_priority[p] ?? 0) * 100 / max(d.by_priority)"></span></div><strong>{{ d.by_priority[p] ?? 0 }}</strong></div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="grid cols-2 mt">
+      <div class="card">
+        <div class="card-head"><h3><app-icon name="alert" />En retard</h3><a class="btn ghost sm" (click)="go('late')">Tout voir</a></div>
+        <ng-container *ngTemplateOutlet="list; context: { $implicit: d.late }" />
+        @if (!d.late.length) { <app-empty icon="checkCircle" text="Aucun ticket en retard." /> }
+      </div>
+      <div class="card">
+        <div class="card-head"><h3><app-icon name="clock" />À risque</h3><a class="btn ghost sm" (click)="go('at_risk')">Tout voir</a></div>
+        <ng-container *ngTemplateOutlet="list; context: { $implicit: d.at_risk }" />
+        @if (!d.at_risk.length) { <app-empty icon="checkCircle" text="Aucun ticket à risque." /> }
+      </div>
+    </div>
+
+    <div class="grid cols-3 mt">
+      <div class="card"><div class="card-head"><h3>Par statut</h3></div><div class="card-body stack">
+        @for (b of bars(d.by_status); track b.k) { <div class="hbar"><span class="lbl">{{ statusLabel(b.k) }}</span><div class="track"><span [style.width.%]="b.v * 100 / max(d.by_status)"></span></div><strong>{{ b.v }}</strong></div> }
+      </div></div>
+      <div class="card"><div class="card-head"><h3>Par groupe</h3></div><div class="card-body stack">
+        @for (b of bars(d.by_group); track b.k) { <div class="hbar"><span class="lbl">{{ b.k }}</span><div class="track"><span [style.width.%]="b.v * 100 / max(d.by_group)"></span></div><strong>{{ b.v }}</strong></div> }
+      </div></div>
+      <div class="card"><div class="card-head"><h3>Par technicien</h3></div><div class="card-body stack">
+        @for (b of bars(d.by_technician); track b.k) { <div class="hbar"><span class="lbl">{{ b.k }}</span><div class="track"><span [style.width.%]="b.v * 100 / max(d.by_technician)"></span></div><strong>{{ b.v }}</strong></div> }
+      </div></div>
+    </div>
+  } @else {
+    <div class="grid cols-4">@for (i of [1,2,3,4]; track i) { <div class="card kpi"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="height:30px;width:40%"></div></div> }</div>
+  }
+</div>
+
+<ng-template #list let-items>
+  <div class="mini-list">
+    @for (t of items; track t.id) {
+      <a class="mini" [routerLink]="['/tickets', t.id]">
+        <app-prio [value]="t.priority" />
+        <span class="t"><strong>{{ t.title }}</strong><small>{{ t.number }} · {{ t.assignee || 'non affecté' }}</small></span>
+        <app-sla [sla]="t.sla" [compact]="true" />
+      </a>
+    }
+  </div>
+</ng-template>
+} @else {
+<div class="page portal">
+  <section class="welcome card">
+    <div>
+      <h1>{{ hello() }}</h1>
+      <p class="muted">Comment le Service Système peut-il vous aider ?</p>
+      <div class="row mt">
+        <a class="btn primary" routerLink="/tickets/nouveau" [queryParams]="{ type: 'incident' }"><app-icon name="alert" />Signaler un incident</a>
+        <a class="btn" routerLink="/tickets/nouveau" [queryParams]="{ type: 'demande' }"><app-icon name="plus" />Faire une demande</a>
+      </div>
+    </div>
+    @if (auth.user()?.on_call?.phone) {
+      <div class="urgent"><app-icon name="phone" [size]="22" /><div><small>Urgence (service totalement indisponible)</small><strong>{{ auth.user()?.on_call?.phone }}</strong></div></div>
+    }
+  </section>
+
+  @if (portal(); as p) {
+    @if (p.surveys.length) {
+      <div class="alert info mt"><app-icon name="star" /><div>Donnez votre avis sur le traitement de :
+        @for (s of p.surveys; track s.id) { <a [routerLink]="['/tickets', s.id]">{{ s.number }}</a>&nbsp; }</div></div>
+    }
+    <div class="grid cols-4 mt">
+      <a class="card kpi clickable" routerLink="/mes-tickets" [queryParams]="{ scope: 'open' }"><span class="label">En cours</span><span class="value">{{ p.counts.open }}</span></a>
+      <a class="card kpi clickable" [class.accent-warn]="p.counts.waiting_me" routerLink="/mes-tickets" [queryParams]="{ status: 'attente_demandeur' }"><span class="label">En attente de ma réponse</span><span class="value">{{ p.counts.waiting_me }}</span></a>
+      <a class="card kpi clickable" [class.accent-ok]="p.counts.to_validate" routerLink="/mes-tickets" [queryParams]="{ status: 'resolu' }"><span class="label">Résolus à valider</span><span class="value">{{ p.counts.to_validate }}</span></a>
+      <a class="card kpi clickable" routerLink="/mes-tickets"><span class="label">Terminés</span><span class="value">{{ p.counts.closed }}</span></a>
+    </div>
+
+    <h2 class="mt mb">Catalogue des demandes</h2>
+    <div class="grid cols-3">
+      @for (c of catalog(); track c.id) {
+        <a class="card cat" routerLink="/tickets/nouveau" [queryParams]="{ type: 'demande', catalogue: c.id }">
+          <strong>{{ c.name }}</strong><span class="muted">{{ c.examples }}</span>
+          @if (c.approval !== 'none') { <span class="badge violet">Validation préalable</span> }
+        </a>
+      }
+    </div>
+
+    @if (p.articles.length) {
+      <h2 class="mt mb">Avant de saisir : solutions fréquentes</h2>
+      <div class="grid cols-3">
+        @for (a of p.articles; track a.id) { <a class="card cat" [routerLink]="['/connaissances', a.id]"><app-icon name="book" /><strong>{{ a.title }}</strong></a> }
+      </div>
+    }
+  }
+</div>
+}

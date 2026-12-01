@@ -1,0 +1,182 @@
+<div class="page">
+  <div class="page-head"><div><h1>Administration</h1><div class="sub">Paramétrage de SysHelpdesk — chaque modification est tracée dans le journal d'audit</div></div></div>
+  <div class="tabs">@for (t of tabs(); track t[0]) { <button [class.active]="tab() === t[0]" (click)="go(t[0])">{{ t[1] }}</button> }</div>
+
+  @switch (tab()) {
+    <!-- ================= Utilisateurs ================= -->
+    @case ('users') {
+      <div class="card">
+        <div class="card-head">
+          <div class="row"><input class="input" style="width:280px" placeholder="Nom ou identifiant" [(ngModel)]="userQ" (keyup.enter)="loadUsers()" /><button class="btn" (click)="loadUsers()"><app-icon name="search" [size]="16" /></button></div>
+          <div class="row"><button class="btn" (click)="syncAd()"><app-icon name="refresh" [size]="16" />Synchroniser l'annuaire</button>
+            <button class="btn primary" (click)="editUser({ roles: [], groups: [] })"><app-icon name="plus" [size]="16" />Nouvel utilisateur</button></div>
+        </div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Nom</th><th>Identifiant</th><th>Service</th><th>Profils</th><th>Groupes</th><th>État</th><th></th></tr></thead>
+          <tbody>@for (u of users()?.data; track u.id) {
+            <tr><td><strong>{{ u.name }}</strong><small class="faint d">{{ u.email }}</small></td><td class="mono">{{ u.username }}</td><td>{{ u.department?.name ?? '—' }}</td>
+              <td><div class="chips">@for (r of u.roles; track r.id) { <span class="badge primary">{{ lk.data()?.roles?.[r.code] ?? r.code }}</span> } @empty { <span class="badge">Demandeur</span> }</div></td>
+              <td class="faint">@for (g of u.groups; track g.id) { {{ g.name }}<br /> }</td>
+              <td><span class="badge {{ u.active ? 'ok' : 'danger' }}">{{ u.active ? 'Actif' : 'Désactivé' }}</span> <span class="faint">{{ u.is_local ? 'local' : 'AD' }}</span></td>
+              <td><button class="btn ghost sm icon" (click)="editUser(u)"><app-icon name="edit" [size]="15" /></button></td></tr>
+          }</tbody>
+        </table></div>
+      </div>
+    }
+
+    <!-- ================= Référentiels ================= -->
+    @case ('ref') {
+      <div class="ref">
+        @if (isAdmin()) {
+          <div class="card side">@for (r of resources | keyvalue: noSort; track r.key) {
+            <button [class.on]="resource === r.key" (click)="resource = r.key; loadResource()">{{ r.value.label }}</button> }</div>
+        }
+        <div class="card grow">
+          <div class="card-head"><h3>{{ resources[resource].label }}</h3><button class="btn primary sm" (click)="edit({})"><app-icon name="plus" [size]="15" />Ajouter</button></div>
+          <div class="table-wrap"><table class="table">
+            <thead><tr>@for (c of listCols(); track c.key) { <th>{{ c.label }}</th> }<th></th></tr></thead>
+            <tbody>@for (r of rows(); track r.id) {
+              <tr>@for (c of listCols(); track c.key) { <td>{{ display(r, c) }}</td> }
+                <td class="right nowrap"><button class="btn ghost sm icon" (click)="edit(r)"><app-icon name="edit" [size]="15" /></button><button class="btn ghost sm icon" (click)="removeRow(r)"><app-icon name="trash" [size]="15" /></button></td></tr>
+            } @empty { <tr><td [attr.colspan]="listCols().length + 1"><app-empty text="Aucun élément." /></td></tr> }</tbody>
+          </table></div>
+        </div>
+      </div>
+    }
+
+    <!-- ================= Délais et matrice ================= -->
+    @case ('sla') {
+      @if (cfg(); as c) {
+        <div class="card">
+          <div class="card-head"><h3>Délais de traitement des incidents (annexe B)</h3>
+            @if (!slaDraft) { <button class="btn sm" (click)="startSla()"><app-icon name="edit" [size]="15" />Nouvelle version</button> }</div>
+          <div class="table-wrap"><table class="table">
+            <thead><tr><th>Priorité</th><th>Prise en compte</th><th>Contournement</th><th>Résolution</th><th>Point d'avancement</th><th>Calendrier</th><th>En vigueur depuis</th></tr></thead>
+            <tbody>
+              @if (slaDraft) {
+                @for (p of slaDraft; track p.priority) {
+                  <tr><td><app-prio [value]="p.priority" /></td>
+                    <td><input class="input sm" type="number" [(ngModel)]="p.ack_minutes" /></td><td><input class="input sm" type="number" [(ngModel)]="p.workaround_minutes" /></td>
+                    <td><input class="input sm" type="number" [(ngModel)]="p.resolution_minutes" /></td><td><input class="input sm" type="number" [(ngModel)]="p.update_minutes" /></td>
+                    <td><select class="input sm" [(ngModel)]="p.calendar"><option value="business">Heures ouvrées</option><option value="24x7">24 h/24</option></select></td><td></td></tr>
+                }
+              } @else {
+                @for (p of currentSla(); track p.priority) {
+                  <tr><td><app-prio [value]="p.priority" /></td><td>{{ p.ack_minutes | duration: p.calendar === 'business' }}</td><td>{{ p.workaround_minutes | duration: p.calendar === 'business' }}</td>
+                    <td>{{ p.resolution_minutes | duration: p.calendar === 'business' }}</td><td>{{ p.update_minutes ? (p.update_minutes | duration: p.calendar === 'business') : 'à la résolution' }}</td>
+                    <td>{{ p.calendar === '24x7' ? '24 h/24, 7 j/7' : 'Heures ouvrées' }}</td><td>{{ p.effective_from | date: 'dd/MM/yyyy' }}</td></tr>
+                }
+              }
+            </tbody>
+          </table></div>
+          @if (slaDraft) {
+            <div class="card-foot row between"><span class="faint">Valeurs en minutes (1 jour ouvré = {{ c.settings.business_day_minutes }} min).</span>
+              <div class="row"><label class="faint">Date d'effet</label><input class="input sm" type="date" [(ngModel)]="slaDate" /><button class="btn sm" (click)="slaDraft = null">Annuler</button><button class="btn primary sm" (click)="saveSla()">Enregistrer</button></div></div>
+          }
+        </div>
+
+        @if (isAdmin()) {
+          <div class="card mt">
+            <div class="card-head"><h3>Matrice de priorité (annexe A)</h3>
+              <div class="row"><input class="input sm" style="width:240px" [(ngModel)]="c.settings.matrix_reference" /><input class="input sm" style="width:70px" [(ngModel)]="c.settings.matrix_version" />
+                <button class="btn primary sm" (click)="saveMatrix()">Enregistrer</button></div></div>
+            <div class="card-body"><table class="matrix">
+              <thead><tr><th>Impact \ Gravité</th><th>1 Critique</th><th>2 Élevé</th><th>3 Moyen</th><th>4 Faible</th></tr></thead>
+              <tbody>@for (i of ['A','B','C','D']; track i) {
+                <tr><th>{{ i }} — {{ impactLabel(i) }}</th>
+                  @for (g of [1,2,3,4]; track g) { <td><select class="prio-sel {{ matrixEdit[i + g] }}" [(ngModel)]="matrixEdit[i + g]">@for (p of ['P1','P2','P3','P4']; track p) { <option [value]="p">{{ p }}</option> }</select></td> }</tr>
+              }</tbody>
+            </table></div>
+          </div>
+        }
+      }
+    }
+
+    <!-- ================= Paramètres ================= -->
+    @case ('settings') {
+      @if (cfg(); as c) {
+        <div class="card"><div class="card-body form-grid">
+          @for (k of settingKeys(); track k) { <div class="field"><label>{{ settingLabels[k] ?? k }}</label><input class="input" [(ngModel)]="c.settings[k]" /></div> }
+        </div><div class="card-foot row" style="justify-content:flex-end"><button class="btn primary" (click)="saveSettings()">Enregistrer les paramètres</button></div></div>
+      }
+    }
+
+    <!-- ================= Audit ================= -->
+    @case ('audit') {
+      <div class="card">
+        <div class="card-head"><div class="row"><input class="input" style="width:260px" placeholder="Filtrer par action (connexion, parametre…)" [(ngModel)]="auditQ" (keyup.enter)="loadAudit()" /><button class="btn" (click)="loadAudit()"><app-icon name="search" [size]="16" /></button></div>
+          <span class="faint">Journal non modifiable</span></div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Objet</th><th>Détail</th><th>IP</th></tr></thead>
+          <tbody>@for (a of audit()?.data; track a.id) {
+            <tr><td class="nowrap">{{ a.created_at | date: 'dd/MM/yy HH:mm:ss' }}</td><td>{{ a.user?.name ?? '—' }}</td><td><span class="badge">{{ a.action }}</span></td>
+              <td class="faint">{{ a.subject_type }} {{ a.subject_id }}</td><td class="detail mono">{{ a.new_values ? (a.new_values | json) : '' }}</td><td class="faint">{{ a.ip }}</td></tr>
+          }</tbody>
+        </table></div>
+        @if (audit(); as p) { <div class="card-foot row between"><span class="faint">Page {{ p.current_page }} / {{ p.last_page }}</span><div class="row">
+          <button class="btn sm" [disabled]="p.current_page <= 1" (click)="loadAudit(p.current_page - 1)">Précédent</button><button class="btn sm" [disabled]="p.current_page >= p.last_page" (click)="loadAudit(p.current_page + 1)">Suivant</button></div></div> }
+      </div>
+    }
+
+    @case ('outgoing') {
+      <div class="card table-wrap"><table class="table">
+        <thead><tr><th>Date</th><th>Canal</th><th>Destinataire</th><th>Objet / message</th><th>État</th></tr></thead>
+        <tbody>@for (o of outgoing()?.data; track o.id) {
+          <tr><td class="nowrap">{{ o.created_at | date: 'dd/MM/yy HH:mm' }}</td><td><span class="badge">{{ o.channel }}</span></td><td>{{ o.recipient }}</td><td>{{ o.subject ?? o.body }}</td>
+            <td><span class="badge {{ o.status === 'echec' ? 'danger' : 'ok' }}">{{ o.status }}</span></td></tr>
+        }</tbody>
+      </table></div>
+    }
+  }
+</div>
+
+<!-- Édition d'un élément de référentiel -->
+@if (editing() && tab() === 'ref') {
+  <app-modal [title]="(editing().id ? 'Modifier' : 'Ajouter') + ' — ' + resources[resource].label" [large]="resource === 'catalog' || resource === 'templates'" (closed)="editing.set(null)">
+    <div class="form-grid">
+      @for (c of cols(); track c.key) {
+        <div class="field" [class.full]="c.type === 'textarea' || c.type === 'json'">
+          @if (c.type !== 'bool') { <label>{{ c.label }}</label> }
+          @switch (c.type) {
+            @case ('bool') { <label class="check"><input type="checkbox" [(ngModel)]="editing()[c.key]" />{{ c.label }}</label> }
+            @case ('number') { <input class="input" type="number" [(ngModel)]="editing()[c.key]" /> }
+            @case ('date') { <input class="input" type="date" [(ngModel)]="editing()[c.key]" /> }
+            @case ('datetime') { <input class="input" type="datetime-local" [(ngModel)]="editing()[c.key]" /> }
+            @case ('textarea') { <textarea class="input" rows="8" [(ngModel)]="editing()[c.key]"></textarea> }
+            @case ('json') { <textarea class="input mono" rows="10" [(ngModel)]="jsonText"></textarea><span class="help">Liste de champs : name, label, type (text, textarea, date, select, checkbox, user, software), options, required, agent_only, show_if.</span> }
+            @case ('select') { <select class="input" [(ngModel)]="editing()[c.key]"><option [ngValue]="null">—</option>@for (o of options(c); track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }</select> }
+            @default { <input class="input" [(ngModel)]="editing()[c.key]" /> }
+          }
+        </div>
+      }
+      @if (resource === 'groups') {
+        <div class="field full"><label>Membres</label><div class="members">@for (a of lk.data()?.agents; track a.id) {
+          <label class="check"><input type="checkbox" [checked]="editing().user_ids?.includes(a.id)" (change)="toggleMember(editing(), a.id)" />{{ a.name }}</label> }</div></div>
+      }
+    </div>
+    <ng-container foot><button class="btn" (click)="editing.set(null)">Annuler</button><button class="btn primary" (click)="saveRow()">Enregistrer</button></ng-container>
+  </app-modal>
+}
+
+<!-- Édition d'un utilisateur -->
+@if (editing() && tab() === 'users') {
+  <app-modal [title]="editing().id ? 'Modifier l\'utilisateur' : 'Nouvel utilisateur'" [large]="true" (closed)="editing.set(null)">
+    <div class="form-grid">
+      <div class="field"><label class="req">Nom complet</label><input class="input" [(ngModel)]="editing().name" /></div>
+      <div class="field"><label class="req">Identifiant (AD)</label><input class="input" [(ngModel)]="editing().username" /></div>
+      <div class="field"><label class="req">Courriel</label><input class="input" [(ngModel)]="editing().email" /></div>
+      <div class="field"><label>Téléphone</label><input class="input" [(ngModel)]="editing().phone" /></div>
+      <div class="field"><label>Fonction</label><input class="input" [(ngModel)]="editing().job_title" /></div>
+      <div class="field"><label>Service</label><select class="input" [(ngModel)]="editing().department_id"><option [ngValue]="null">—</option>@for (d of departments(); track d.id) { <option [ngValue]="d.id">{{ d.name }} — {{ d.direction }}</option> }</select></div>
+      <div class="field"><label>Responsable hiérarchique (ID)</label><input class="input" type="number" [(ngModel)]="editing().manager_id" /></div>
+      <div class="field"><label>{{ editing().id ? 'Nouveau mot de passe (compte local)' : 'Mot de passe (compte local)' }}</label><input class="input" type="password" autocomplete="new-password" [(ngModel)]="editing().password" /></div>
+      <label class="check"><input type="checkbox" [(ngModel)]="editing().is_local" />Compte local (sinon authentification Active Directory)</label>
+      <label class="check"><input type="checkbox" [(ngModel)]="editing().active" />Compte actif</label>
+    </div>
+    <div class="field"><label>Profils (tout utilisateur est demandeur)</label>
+      <div class="members">@for (r of roleEntries(); track r[0]) { <label class="check"><input type="checkbox" [checked]="editing().roles.includes(r[0])" (change)="editing().roles = toggleIn(editing().roles, r[0])" />{{ r[1] }}</label> }</div></div>
+    <div class="field"><label>Groupes de support</label>
+      <div class="members">@for (g of groupsList(); track g.id) { <label class="check"><input type="checkbox" [checked]="editing().group_ids.includes(g.id)" (change)="editing().group_ids = toggleIn(editing().group_ids, g.id)" />{{ g.name }}</label> }</div></div>
+    <ng-container foot><button class="btn" (click)="editing.set(null)">Annuler</button><button class="btn primary" (click)="saveUser()">Enregistrer</button></ng-container>
+  </app-modal>
+}

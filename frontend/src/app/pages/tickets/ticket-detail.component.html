@@ -1,0 +1,466 @@
+@if (t(); as t) {
+<div class="page">
+  <!-- En-tête -->
+  <div class="head card">
+    <div class="head-main">
+      <div class="row crumbs">
+        <a [routerLink]="isAgent() ? '/tickets' : '/mes-tickets'"><app-icon name="arrowLeft" [size]="15" /></a>
+        <span class="mono">{{ t.number }}</span>
+        <span class="faint">·</span>
+        <span class="faint">{{ t.type === 'incident' ? 'Incident' : t.type === 'demande' ? 'Demande de service' : 'Saisine à qualifier' }}</span>
+        @if (t.category?.is_security) { <span class="badge danger"><app-icon name="shield" [size]="12" />Sécurité</span> }
+        @if (t.it_service?.critical) { <span class="badge warn">Service critique</span> }
+      </div>
+      <h1>{{ t.title }}</h1>
+      <div class="row meta">
+        <app-status [status]="t.status" [label]="t.status_label" />
+        <app-prio [value]="t.priority" />
+        <span class="badge">Niveau {{ t.level }}</span>
+        <span class="faint">Enregistré le {{ t.registered_at | date: "d MMM y 'à' HH:mm" }} · {{ channels[t.channel] }}</span>
+      </div>
+    </div>
+    <div class="head-side">
+      <app-sla [sla]="t.sla" />
+      @if (primaryAction()) { <button class="btn primary" (click)="runPrimary()" [disabled]="busy()">{{ primaryLabel() }}</button> }
+    </div>
+  </div>
+
+  <!-- Alertes contextuelles -->
+  @if (t.status === 'resolu' && isRequester()) {
+    <div class="alert ok mb"><app-icon name="checkCircle" />
+      <div class="spacer"><strong>Votre ticket est résolu.</strong> Le problème est-il réglé ? Sans réponse sous 2 jours ouvrés, le ticket sera clos automatiquement.
+        <div class="row mt-s">
+          <button class="btn success sm" (click)="act('accept', {}, 'Merci, le ticket est clos.')">Oui, c'est résolu</button>
+          <button class="btn sm" (click)="open('refuse_resolution')">Non, le problème persiste</button>
+        </div></div></div>
+  }
+  @if (t.status === 'attente_demandeur' && isRequester()) {
+    <div class="alert warn mb"><app-icon name="mail" /><div><strong>Le support attend votre réponse.</strong> Répondez ci-dessous dans le journal : le traitement reprendra automatiquement.</div></div>
+  }
+  @if (t.status === 'attente_validation') {
+    <div class="alert info mb"><app-icon name="clock" /><div><strong>En attente de validation</strong>
+      @for (a of t.approvals; track a.id) { @if (a.decision === 'en_attente') { — demandée à {{ a.approver }} ({{ approvalLabels[a.approver_type] ?? a.approver_type }}) le {{ a.requested_at | date: 'dd/MM HH:mm' }}{{ a.reminders ? ', ' + a.reminders + ' relance(s)' : '' }} } }
+      @if (can().has('approve')) { <div class="row mt-s"><button class="btn success sm" (click)="act('approve', { approve: true }, 'Demande approuvée.')">Approuver</button><button class="btn danger sm" (click)="open('refuse_approval')">Refuser</button></div> }
+    </div></div>
+  }
+  @if (t.survey && !t.survey.answered_at && isRequester()) {
+    <div class="card survey mb">
+      <div><strong>Votre avis sur le traitement de cette demande</strong><div class="faint">Notez de 1 (insatisfait) à 5 (très satisfait).</div></div>
+      <div class="stars">@for (s of stars; track s) { <button [class.on]="survey.rating >= s" (click)="survey.rating = s" [attr.aria-label]="s + ' sur 5'"><app-icon name="star" [size]="24" /></button> }</div>
+      <input class="input" placeholder="Commentaire (facultatif)" [(ngModel)]="survey.comment" />
+      <button class="btn primary" [disabled]="!survey.rating" (click)="sendSurvey()">Envoyer</button>
+    </div>
+  }
+
+  <div class="layout">
+    <!-- Colonne principale -->
+    <div class="col-main">
+      <div class="card">
+        <div class="tabs pad">
+          <button [class.active]="tab() === 'journal'" (click)="tab.set('journal')">Journal</button>
+          <button [class.active]="tab() === 'details'" (click)="tab.set('details')">Détails</button>
+          @if (isAgent()) { <button [class.active]="tab() === 'suivi'" (click)="tab.set('suivi')">Escalades et délais</button> }
+        </div>
+
+        @switch (tab()) {
+          @case ('journal') {
+            <div class="card-body">
+              <div class="desc">
+                <div class="who"><span class="avatar">{{ t.requester?.name?.[0] }}</span><div><strong>{{ t.requester?.name }}</strong><small class="faint"> {{ t.registered_at | date: 'dd/MM/yyyy HH:mm' }}</small></div></div>
+                <p class="pre">{{ t.description }}</p>
+                @if (t.symptoms) { <p class="pre"><strong>Symptômes :</strong> {{ t.symptoms }}</p> }
+                @if (t.error_message) { <pre class="err">{{ t.error_message }}</pre> }
+              </div>
+
+              @if (can().has('reply') || can().has('note') || can().has('comment')) {
+                <div class="composer" [class.internal]="isAgent() && !replyPublic()">
+                  @if (isAgent()) {
+                    <div class="seg">
+                      <button [class.on]="replyPublic()" (click)="replyPublic.set(true)"><app-icon name="mail" [size]="14" />Réponse au demandeur</button>
+                      <button [class.on]="!replyPublic()" (click)="replyPublic.set(false)"><app-icon name="lock" [size]="14" />Note interne</button>
+                    </div>
+                  }
+                  <textarea class="input" rows="3" [(ngModel)]="reply" [placeholder]="isAgent() ? (replyPublic() ? 'Point d\'avancement envoyé au demandeur par courriel…' : 'Note visible des seuls intervenants…') : 'Votre message au support…'"></textarea>
+                  <div class="row between">
+                    <div class="row">
+                      <label class="btn ghost sm"><app-icon name="paperclip" [size]="15" />Joindre<input type="file" hidden multiple (change)="upload($event)" /></label>
+                      @if (isAgent()) { <input class="input time" type="number" min="0" placeholder="Temps (min)" [(ngModel)]="timeSpent" /> }
+                    </div>
+                    <button class="btn primary sm" [disabled]="!reply.trim() || busy()" (click)="sendReply()"><app-icon name="send" [size]="15" />Envoyer</button>
+                  </div>
+                </div>
+              }
+
+              <div class="timeline">
+                @for (e of timeline(); track e.id) {
+                  <div class="ev {{ e.type }}" [class.private]="!e.is_public && e.type === 'note'">
+                    <span class="ev-ic"><app-icon [name]="eventIcon(e.type)" [size]="14" /></span>
+                    <div class="ev-body">
+                      <div class="ev-head"><strong>{{ e.user ?? 'SysHelpdesk' }}</strong>
+                        @if (e.type === 'note') { <span class="badge warn">Note interne</span> }
+                        @if (e.type === 'reponse' && e.is_public) { <span class="badge primary">Envoyé au demandeur</span> }
+                        <span class="faint">{{ e.created_at | date: 'dd/MM/yyyy HH:mm' }}</span>
+                        @if (e.time_spent) { <span class="faint">· {{ e.time_spent }} min</span> }
+                      </div>
+                      @if (e.type === 'champ' || (e.type === 'statut' && !e.body)) {
+                        <div><span class="faint">{{ e.field }} :</span> @if (e.old_value) { <s class="faint">{{ e.old_value }}</s> → } <strong>{{ e.new_value }}</strong></div>
+                        @if (e.body) { <div class="faint">Justification : {{ e.body }}</div> }
+                      } @else if (e.type === 'statut') {
+                        <div><s class="faint">{{ e.old_value }}</s> → <strong>{{ e.new_value }}</strong> <span class="faint">— {{ e.body }}</span></div>
+                      } @else {
+                        <div class="pre">{{ e.body }}</div>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+          @case ('details') {
+            <div class="card-body stack">
+              @if (formFields().length) {
+                <h3>Formulaire : {{ t.catalog_item?.name }}</h3>
+                <dl class="kv">@for (f of formFields(); track f.label) { <dt>{{ f.label }}</dt><dd>{{ f.value }}</dd> }</dl>
+                <div class="divider"></div>
+              }
+              <dl class="kv">
+                <dt>Catégorie</dt><dd>{{ t.category?.name ?? '—' }}</dd>
+                @if (t.catalog_item) { <dt>Catalogue</dt><dd>{{ t.catalog_item.name }}</dd> }
+                <dt>Service</dt><dd>{{ t.it_service?.name ?? '—' }}</dd>
+                <dt>Poste</dt><dd>{{ t.workstation || '—' }}</dd>
+                @if (t.type === 'incident') { <dt>Impact / gravité</dt><dd>{{ t.impact ?? '—' }} / {{ t.gravity ?? '—' }}{{ t.security_spread ? ' (propagation)' : '' }}</dd> }
+                <dt>Créé par</dt><dd>{{ t.creator }}</dd>
+                @if (t.parent) { <dt>Incident principal</dt><dd><a [routerLink]="['/tickets', t.parent.id]">{{ t.parent.number }}</a> — {{ t.parent.title }}</dd> }
+                @if (t.children?.length) { <dt>Tickets liés</dt><dd>@for (c of t.children; track c.id) { <a [routerLink]="['/tickets', c.id]">{{ c.number }}</a>&nbsp; }</dd> }
+                @if (t.problem) { <dt>Problème</dt><dd><a [routerLink]="['/problemes', t.problem.id]">{{ t.problem.number }}</a> — {{ t.problem.title }}</dd> }
+                @if (t.supplier) { <dt>Fournisseur</dt><dd>{{ t.supplier.name }} {{ t.supplier_reference ? '(réf. ' + t.supplier_reference + ')' : '' }}</dd> }
+                @if (t.redirected_to) { <dt>Réorienté vers</dt><dd>{{ t.redirected_to }} — {{ t.redirect_reason }}</dd> }
+                @if (t.cancel_reason) { <dt>Motif d'annulation</dt><dd>{{ t.cancel_reason }}</dd> }
+                @if (t.closure_reason) { <dt>Clôture</dt><dd>{{ t.closure_reason }}</dd> }
+              </dl>
+              @if (t.workaround || t.cause || t.solution) {
+                <div class="divider"></div>
+                <h3>Résolution</h3>
+                <dl class="kv">
+                  @if (t.workaround) { <dt>Contournement</dt><dd class="pre">{{ t.workaround }} <span class="faint">({{ t.workaround_at | date: 'dd/MM HH:mm' }})</span></dd> }
+                  @if (t.cause) { <dt>Cause</dt><dd class="pre">{{ t.cause }}</dd> }
+                  @if (t.solution) { <dt>Solution</dt><dd class="pre">{{ t.solution }}</dd> }
+                  @if (t.resolver) { <dt>Résolu par</dt><dd>{{ t.resolver }} le {{ t.resolved_at | date: 'dd/MM/yyyy HH:mm' }}</dd> }
+                </dl>
+              }
+              @if (t.approvals?.length) {
+                <div class="divider"></div><h3>Validations</h3>
+                @for (a of t.approvals; track a.id) {
+                  <div class="row"><span class="badge {{ a.decision === 'approuve' ? 'ok' : a.decision === 'refuse' ? 'danger' : 'violet' }}">{{ a.decision === 'en_attente' ? 'En attente' : a.decision === 'approuve' ? 'Approuvée' : 'Refusée' }}</span>
+                    {{ a.approver }} <span class="faint">({{ approvalLabels[a.approver_type] ?? a.approver_type }}) · demandée {{ a.requested_at | date: 'dd/MM HH:mm' }}{{ a.decided_at ? ' · décidée ' + (a.decided_at | date: 'dd/MM HH:mm') : '' }}</span>
+                    @if (a.reason) { <span>— {{ a.reason }}</span> }</div>
+                }
+              }
+              @if (t.articles?.length) {
+                <div class="divider"></div><h3>Articles de connaissance liés</h3>
+                @for (a of t.articles; track a.id) { <a [routerLink]="['/connaissances', a.id]">{{ a.title }}</a> }
+              }
+            </div>
+          }
+          @case ('suivi') {
+            <div class="card-body stack">
+              <h3>Escalades</h3>
+              @for (e of t.escalations; track $index) {
+                <div class="esc"><span class="badge {{ e.type === 'hierarchique' ? 'danger' : 'warn' }}">{{ e.type === 'hierarchique' ? 'Hiérarchique' : 'Fonctionnelle' }}</span>
+                  <strong>{{ e.from ? e.from + ' → ' : '' }}{{ e.to }}</strong><span class="faint">{{ e.trigger.replaceAll('_', ' ') }} · {{ e.created_at | date: 'dd/MM HH:mm' }}{{ e.user ? ' · ' + e.user : '' }}</span>
+                  @if (e.diagnosis) { <div class="faint pre">{{ e.diagnosis }}</div> }</div>
+              } @empty { <p class="faint">Aucune escalade.</p> }
+              <div class="divider"></div>
+              <h3>Suspensions du chronomètre</h3>
+              @for (s of t.suspensions; track $index) {
+                <div class="row"><span class="badge warn">{{ s.type === 'demandeur' ? 'Attente demandeur' : 'Attente fournisseur' }}</span>{{ s.reason }}
+                  <span class="faint">{{ s.started_at | date: 'dd/MM HH:mm' }} → {{ s.ended_at ? (s.ended_at | date: 'dd/MM HH:mm') : 'en cours' }}{{ s.minutes !== null ? ' · ' + (s.minutes | duration: true) : '' }}</span></div>
+              } @empty { <p class="faint">Aucune suspension.</p> }
+              <div class="divider"></div>
+              <h3>Mesures</h3>
+              <dl class="kv">
+                <dt>Suspension cumulée</dt><dd>{{ t.measures.suspended_minutes | duration: t.deadlines.calendar === 'business' }}</dd>
+                <dt>Durée effective</dt><dd>{{ t.measures.effective_minutes | duration: t.deadlines.calendar === 'business' }}</dd>
+                <dt>Indisponibilité</dt><dd>{{ t.measures.downtime_minutes !== null ? t.measures.downtime_minutes + ' min' : '—' }}</dd>
+                <dt>Prise en compte</dt><dd>{{ t.measures.ack_met === null ? '—' : t.measures.ack_met ? 'Respectée' : 'Non respectée' }}</dd>
+                <dt>Résolution</dt><dd>{{ t.measures.resolution_met === null ? '—' : t.measures.resolution_met ? 'Respectée' : 'Non respectée' }}</dd>
+              </dl>
+              @if (t.reports?.length) {
+                <div class="divider"></div><h3>Rapport d'incident</h3>
+                @for (r of t.reports; track r.id) { <a [routerLink]="['/rapports', r.id]">Rapport — {{ r.status === 'valide' ? 'validé' : 'à rendre avant le ' + (r.due_at | date: 'dd/MM HH:mm') }}</a> }
+              }
+            </div>
+          }
+        }
+      </div>
+    </div>
+
+    <!-- Colonne latérale -->
+    <aside class="col-side">
+      @if (t.abilities.length) {
+        <div class="card"><div class="card-head"><h3>Actions</h3></div>
+          <div class="card-body actions">
+            @if (can().has('take_charge')) { <button class="btn primary" (click)="act('take_charge', {}, 'Prise en charge confirmée au demandeur.')"><app-icon name="user" [size]="16" />Prendre en charge</button> }
+            @if (can().has('start')) { <button class="btn" (click)="act('start', {}, 'Traitement démarré.')"><app-icon name="play" [size]="16" />Démarrer le traitement</button> }
+            @if (can().has('qualify')) { <button class="btn" (click)="open('qualify')"><app-icon name="flag" [size]="16" />{{ t.type ? 'Requalifier' : 'Qualifier' }}</button> }
+            @if (can().has('prioritize')) { <button class="btn" (click)="open('prioritize')"><app-icon name="zap" [size]="16" />Réviser la priorité</button> }
+            @if (can().has('assign')) { <button class="btn" (click)="open('assign')"><app-icon name="users" [size]="16" />Affecter</button> }
+            @if (can().has('escalate')) { <button class="btn" (click)="open('escalate')"><app-icon name="arrowUp" [size]="16" />Escalader</button> }
+            @if (can().has('workaround')) { <button class="btn" (click)="open('workaround')"><app-icon name="refresh" [size]="16" />Contournement</button> }
+            @if (can().has('suspend')) { <button class="btn" (click)="open('suspend')"><app-icon name="pause" [size]="16" />Mettre en attente</button> }
+            @if (can().has('resume')) { <button class="btn" (click)="act('resume', {}, 'Traitement repris.')"><app-icon name="play" [size]="16" />Reprendre</button> }
+            @if (can().has('supplier')) { <button class="btn" (click)="open('supplier')"><app-icon name="send" [size]="16" />Transmettre au fournisseur</button> }
+            @if (can().has('resolve')) { <button class="btn success" (click)="open('resolve')"><app-icon name="check" [size]="16" />Résoudre</button> }
+            @if (can().has('close')) { <button class="btn" (click)="open('close')"><app-icon name="checkCircle" [size]="16" />Clôturer</button> }
+            @if (can().has('reopen')) { <button class="btn" (click)="open('reopen')"><app-icon name="refresh" [size]="16" />Rouvrir</button> }
+            @if (can().has('change_approver')) { <button class="btn" (click)="open('change_approver')"><app-icon name="user" [size]="16" />Changer de valideur</button> }
+            @if (can().has('security')) { <button class="btn" (click)="open('security')"><app-icon name="shield" [size]="16" />Pilotage RSSI</button> }
+            @if (can().has('link')) { <button class="btn" (click)="open('link')"><app-icon name="link" [size]="16" />Lier (incident, problème, article)</button> }
+            @if (can().has('downtime')) { <button class="btn" (click)="open('downtime')"><app-icon name="clock" [size]="16" />Durée d'indisponibilité</button> }
+            @if (can().has('create_article')) { <button class="btn" (click)="open('article')"><app-icon name="book" [size]="16" />Créer un article</button> }
+            @if (can().has('redirect')) { <button class="btn ghost" (click)="open('redirect')"><app-icon name="send" [size]="16" />Réorienter</button> }
+            @if (can().has('cancel')) { <button class="btn ghost danger-text" (click)="open('cancel')"><app-icon name="x" [size]="16" />Annuler la saisine</button> }
+          </div>
+        </div>
+      }
+
+      <div class="card"><div class="card-head"><h3>Échéances</h3><span class="faint">{{ t.deadlines.calendar === '24x7' ? '24 h/24' : 'heures ouvrées' }}</span></div>
+        <div class="card-body dl">
+          @if (!t.type) { <div class="dl-row {{ deadlineState(t.deadlines.qualification, t.qualified_at) }}"><span>Qualification</span><strong>{{ t.deadlines.qualification | date: 'dd/MM HH:mm' }}</strong></div> }
+          @if (t.deadlines.ack) { <div class="dl-row {{ deadlineState(t.deadlines.ack, t.acknowledged_at) }}"><span>Prise en compte</span><strong>{{ t.deadlines.ack | date: 'dd/MM HH:mm' }}</strong>@if (t.acknowledged_at) { <small>faite {{ t.acknowledged_at | date: 'dd/MM HH:mm' }}</small> }</div> }
+          @if (t.deadlines.workaround) { <div class="dl-row {{ deadlineState(t.deadlines.workaround, t.workaround_at) }}"><span>Contournement</span><strong>{{ t.deadlines.workaround | date: 'dd/MM HH:mm' }}</strong>@if (t.workaround_at) { <small>fait {{ t.workaround_at | date: 'dd/MM HH:mm' }}</small> }</div> }
+          @if (t.deadlines.resolution) {
+            <div class="dl-row {{ deadlineState(t.deadlines.resolution, t.resolved_at) }}"><span>{{ t.type === 'demande' ? 'Réalisation' : 'Résolution' }}</span><strong>{{ t.deadlines.resolution | date: 'dd/MM HH:mm' }}</strong>@if (t.resolved_at) { <small>fait {{ t.resolved_at | date: 'dd/MM HH:mm' }}</small> }</div>
+            @if (t.deadlines.resolution_percent !== null && !t.resolved_at) {
+              <div class="progress {{ t.deadlines.resolution_percent >= 100 ? 'danger' : t.deadlines.resolution_percent >= 75 ? 'warn' : '' }}"><span [style.width.%]="t.deadlines.resolution_percent > 100 ? 100 : t.deadlines.resolution_percent"></span></div>
+              <small class="faint">{{ t.deadlines.resolution_percent }} % du délai consommé (escalade à 75 %)</small>
+            }
+          } @else if (t.status === 'attente_validation') { <div class="faint">Le délai de réalisation démarrera à la validation.</div> }
+          @if (t.deadlines.next_update && isAgent()) { <div class="dl-row {{ deadlineState(t.deadlines.next_update, null) }}"><span>Prochain point d'avancement</span><strong>{{ t.deadlines.next_update | date: 'dd/MM HH:mm' }}</strong></div> }
+        </div>
+      </div>
+
+      <div class="card"><div class="card-head"><h3>Demandeur</h3></div>
+        <div class="card-body">
+          <strong>{{ t.requester?.name }}</strong>
+          <div class="faint">{{ t.requester?.job_title }}</div>
+          <div class="faint">{{ t.requester?.department?.name }} {{ t.requester?.department?.direction ? '· ' + t.requester.department.direction : '' }}</div>
+          @if (isAgent()) {
+            <div class="divider"></div>
+            @if (t.requester?.phone) { <div class="row"><app-icon name="phone" [size]="14" />{{ t.requester.phone }}</div> }
+            <div class="row"><app-icon name="mail" [size]="14" />{{ t.requester?.email }}</div>
+          }
+          @if (t.beneficiary) { <div class="divider"></div><span class="faint">Bénéficiaire :</span> {{ t.beneficiary.name }} }
+        </div>
+      </div>
+
+      <div class="card"><div class="card-head"><h3>Affectation</h3></div>
+        <div class="card-body"><dl class="kv small">
+          <dt>Groupe</dt><dd>{{ t.group?.name ?? '—' }}</dd>
+          <dt>Technicien</dt><dd>{{ t.assignee?.name ?? 'Non affecté' }}</dd>
+          @if (t.rssi_pilot) { <dt>Pilote RSSI</dt><dd>{{ t.rssi_pilot }}</dd> }
+          @if (t.isolation_decided) { <dt>Isolement</dt><dd class="danger-text">Décidé {{ t.isolation_note ? '— ' + t.isolation_note : '' }}</dd> }
+        </dl></div>
+      </div>
+
+      <div class="card"><div class="card-head"><h3>Pièces jointes</h3>
+        <label class="btn ghost sm icon" title="Ajouter"><app-icon name="plus" [size]="16" /><input type="file" hidden multiple (change)="upload($event)" /></label></div>
+        <div class="card-body stack small">
+          @for (a of t.attachments; track a.id) { <button class="file" (click)="download(a)"><app-icon name="paperclip" [size]="14" />{{ a.original_name }}<span class="faint">{{ (a.size / 1024) | number: '1.0-0' }} Ko</span></button> }
+          @empty { <span class="faint">Aucune pièce jointe.</span> }
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ================= Fenêtres d'action ================= -->
+@switch (dialog()) {
+  @case ('qualify') {
+    <app-modal title="Qualification" [large]="true" (closed)="close()">
+      <div class="seg big">
+        <button [class.on]="m.type === 'incident'" (click)="m.type = 'incident'">Incident</button>
+        <button [class.on]="m.type === 'demande'" (click)="m.type = 'demande'">Demande de service</button>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label class="req">Catégorie</label>
+          <select class="input" [(ngModel)]="m.category_id">@for (c of lk.data()?.categories; track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }</select></div>
+        <div class="field"><label>Service informatique</label>
+          <select class="input" [(ngModel)]="m.it_service_id"><option [ngValue]="null">—</option>@for (s of lk.data()?.services; track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }</select></div>
+        @if (m.type === 'demande') {
+          <div class="field full"><label class="req">Catégorie du catalogue</label>
+            <select class="input" [(ngModel)]="m.catalog_item_id">@for (c of lk.data()?.catalog; track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }</select></div>
+        }
+        <div class="field"><label>Groupe d'affectation</label>
+          <select class="input" [(ngModel)]="m.group_id"><option [ngValue]="null">Groupe par défaut</option>@for (g of lk.data()?.groups; track g.id) { <option [ngValue]="g.id">{{ g.name }}</option> }</select></div>
+        @if (t.type && t.type !== m.type) { <div class="field"><label class="req">Justification de la requalification</label><input class="input" [(ngModel)]="m.justification" /></div> }
+      </div>
+      @if (m.type === 'incident') {
+        <app-priority-picker [(impact)]="impact" [(gravity)]="gravity" [(doubtImpact)]="doubtImpact" [(doubtGravity)]="doubtGravity" [(spread)]="spread" [security]="securityCat()" />
+        @if (t.priority) { <div class="field"><label>Justification (obligatoire si la priorité change)</label><input class="input" [(ngModel)]="m.justification" /></div> }
+      } @else if (selectedCatalog(); as c) {
+        @if (c.form_fields?.length) { <app-dynamic-fields [fields]="c.form_fields" [model]="m.form_data" [agent]="true" /> }
+        @if (c.approval !== 'none') {
+          <div class="alert info"><app-icon name="checkCircle" [size]="16" /><div>Validation préalable : {{ approvalLabels[c.approval] }}. Le valideur est déterminé automatiquement (responsable hiérarchique ou propriétaire) ; vous pouvez le désigner :
+            <div class="mt-s"><app-user-picker [(value)]="approverId" placeholder="Valideur (facultatif)" /></div></div></div>
+        }
+      }
+      <ng-container foot><button class="btn" (click)="close()">Annuler</button><button class="btn primary" [disabled]="busy()" (click)="submitQualify()">Enregistrer la qualification</button></ng-container>
+    </app-modal>
+  }
+  @case ('prioritize') {
+    <app-modal title="Réviser la priorité" [large]="true" (closed)="close()">
+      @if (t.priority === 'P1' && !auth.hasRole('responsable_systeme')) { <div class="alert warn"><app-icon name="lock" [size]="16" />Seul le Responsable Système peut abaisser un P1.</div> }
+      <app-priority-picker [(impact)]="impact" [(gravity)]="gravity" [(doubtImpact)]="doubtImpact" [(doubtGravity)]="doubtGravity" [(spread)]="spread" [security]="!!t.category?.is_security" />
+      <div class="field"><label class="req">Justification</label><textarea class="input" rows="2" [(ngModel)]="m.justification"></textarea></div>
+      <ng-container foot><button class="btn" (click)="close()">Annuler</button><button class="btn primary" [disabled]="busy() || !m.justification" (click)="act('prioritize', { ...prioBody(), justification: m.justification }, 'Priorité révisée, délais recalculés.')">Enregistrer</button></ng-container>
+    </app-modal>
+  }
+  @case ('assign') {
+    <app-modal title="Affectation" (closed)="close()">
+      <div class="field"><label>Groupe</label><select class="input" [(ngModel)]="m.group_id" (ngModelChange)="m.assignee_id = null"><option [ngValue]="null">—</option>@for (g of lk.data()?.groups; track g.id) { <option [ngValue]="g.id">{{ g.name }}</option> }</select></div>
+      <div class="field"><label>Technicien</label><select class="input" [(ngModel)]="m.assignee_id"><option [ngValue]="null">Non affecté (file du groupe)</option>@for (u of groupUsers(); track u.id) { <option [ngValue]="u.id">{{ u.name }}</option> }</select></div>
+      <ng-container foot><button class="btn" (click)="close()">Annuler</button><button class="btn primary" [disabled]="busy()" (click)="act('assign', m, 'Affectation enregistrée.')">Affecter</button></ng-container>
+    </app-modal>
+  }
+  @case ('escalate') {
+    <app-modal title="Escalade fonctionnelle" (closed)="close()">
+      <div class="form-grid">
+        <div class="field"><label class="req">Niveau</label><select class="input" [(ngModel)]="m.level"><option value="N2">N2 — Administrateurs système</option><option value="N3">N3 — Experts, éditeurs, prestataires</option><option value="N1">N1 — Support</option></select></div>
+        <div class="field"><label>Groupe</label><select class="input" [(ngModel)]="m.group_id"><option [ngValue]="null">Premier groupe du niveau</option>@for (g of lk.data()?.groups; track g.id) { @if (g.level === m.level) { <option [ngValue]="g.id">{{ g.name }}</option> } }</select></div>
+      </div>
+      <div class="field"><label class="req">Diagnostic documenté</label><textarea class="input" rows="4" [(ngModel)]="m.diagnosis" placeholder="Constats, vérifications effectuées, hypothèses…"></textarea></div>
+      <ng-container foot><button class="btn" (click)="close()">Annuler</button><button class="btn primary" [disabled]="busy() || !m.diagnosis" (click)="act('escalate', m, 'Ticket escaladé.')">Escalader</button></ng-container>
+    </app-modal>
+  }
+  @case ('supplier') {
+    <app-modal title="Transmettre au fournisseur" (closed)="close()">
+      <div class="field"><label class="req">Fournisseur / éditeur</label><select class="input" [(ngModel)]="m.supplier_id">@for (s of lk.data()?.suppliers; track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }</select></div>
+      <div class="field"><label>Référence du ticket fournisseur</label><input class="input" [(ngModel)]="m.reference" /></div>
+      <label class="check"><input type="checkbox" [(ngModel)]="m.suspend" />Passer en « En attente fournisseur » (chronomètre suspendu)</label>
+      <ng-container foot><button class="btn" (click)="close()">Annuler</button><button class="btn primary" [disabled]="busy() || !m.supplier_id" (click)="act('supplier', m, 'Transmis au fournisseur.')">Transmettre</button></ng-container>
+    </app-modal>
+  }
+  @case ('suspend') {
+    <app-modal title="Mettre en attente" (closed)="close()">
+      <div class="seg big"><button [class.on]="m.type === 'demandeur'" (click)="m.type = 'demandeur'">Attente demandeur</button><button [class.on]="m.type === 'fournisseur'" (click)="m.type = 'fournisseur'">Attente fournisseur</button></div>
+      <div class="field"><label class="req">Motif</label><input class="input" list="susp-reasons" [(ngModel)]="m.reason" /><datalist id="susp-reasons">@for (r of reasons('suspension'); track r.id) { <option [value]="r.label"></option> }</datalist></div>
+      @if (m.type === 'demandeur') {
+        <div class="field"><label>Question au demandeur</label><textarea class="input" rows="3" [(ngModel)]="m.question"></textarea>
+          <span class="help">Envoyée par courriel. Relances automatiques ; clôture après 3 relances sans réponse sur 5 jours ouvrés.</span></div>
+      }
+      <div class="alert info"><app-icon name="pause" [size]="16" />Le chronomètre est suspendu pendant l'attente.</div>
+      <ng-container foot><button class="btn" (click)="close()">Annuler</button><button class="btn primary" [disabled]="busy() || !m.reason" (click)="act('suspend', m, 'Ticket mis en attente.')">Mettre en attente</button></ng-container>
+    </app-modal>
+  }
+  @case ('workaround') {
+    <app-modal title="Solution de contournement" (closed)="close()">
+      <div class="field"><label class="req">Contournement appliqué</label><textarea class="input" rows="4" [(ngModel)]="m.workaround"></textarea></div>
+      <p class="faint">Le délai de contournement est arrêté ; le délai de résolution continue de courir.</p>
+      <ng-container foot><button class="btn" (click)="close()">Annuler</button><button class="btn primary" [disabled]="busy() || !m.workaround" (click)="act('workaround', m, 'Contournement enregistré.')">Enregistrer</button></ng-container>
+    </app-modal>
+  }
+  @case ('resolve') {
+    <app-modal title="Résolution" [large]="true" (closed)="close()">
+      @if (t.type === 'incident') { <div class="field"><label class="req">Cause identifiée</label><textarea class="input" rows="3" [(ngModel)]="m.cause"></textarea></div> }
+      <div class="field"><label class="req">{{ t.type === 'incident' ? 'Solution définitive' : 'Description de la réalisation' }}</label><textarea class="input" rows="4" [(ngModel)]="m.solution"></textarea></div>
+      @if (t.it_service?.critical) { <div class="field" style="max-width:260px"><label>Durée d'indisponibilité du service (min)</label><input class="input" type="number" min="0" [(ngModel)]="m.downtime_minutes" /></div> }
+      <p class="faint">Le demandeur sera invité à valider la résolution (clôture automatique sous 2 jours ouvrés).@if (t.priority === 'P1') { Un rapport d'incident sera à rédiger sous 2 jours ouvrés. }</p>
+      <ng-container foot><button class="btn" (click)="close()">Annuler</button><button class="btn success" [disabled]="busy() || !m.solution || (t.type === 'incident' && !m.cause)" (click)="act('resolve', m, 'Ticket résolu.')">Résoudre</button></ng-container>
+    </app-modal>
+  }
+  @case ('close') {
+    <app-modal title="Clôturer le ticket" (closed)="close()">
+      <div class="field"><label>Motif</label><input class="input" list="close-reasons" [(ngModel)]="m.reason" /><datalist id="close-reasons">@for (r of reasons('closure'); track r.id) { <option [value]="r.label"></option> }</datalist></div>
+      <ng-container foot><button class="btn" (click)="close()">Annuler</button><button class="btn primary" [disabled]="busy()" (click)="act('close', m, 'Ticket clos. Enquête envoyée.')">Clôturer</button></ng-container>
+    </app-modal>
+  }
+  @case ('refuse_resolution') {
+    <app-modal title="Le problème persiste" (closed)="close()">
+      <div class="field"><label class="req">Que constatez-vous ?</label><textarea class="input" rows="4" [(ngModel)]="m.comment"></textarea></div>
+      <ng-container foot><button class="btn" (click)="close()">Annuler</button><button class="btn primary" [disabled]="busy() || !m.comment" (click)="act('refuse_resolution', m, 'Le ticket est rouvert.')">Envoyer</button></ng-container>
+    </app-modal>
+  }
+  @case ('reopen') {
+    <app-modal title="Rouvrir le ticket" (closed)="close()">
+      <div class="field"><label class="req">Motif de réouverture</label><textarea class="input" rows="3" [(ngModel)]="m.comment"></textarea></div>
+      <ng-container foot><button class="btn" (click)="close()">Annuler</button><button class="btn primary" [disabled]="busy() || !m.comment" (click)="act('reopen', m, 'Ticket rouvert.')">Rouvrir</button></ng-container>
+    </app-modal>
+  }
+  @case ('redirect') {
+    <app-modal title="Réorienter (hors périmètre)" (closed)="close()">
+      <div class="field"><label class="req">Service destinataire</label><select class="input" [(ngModel)]="m.reason_id">@for (r of reasons('redirection'); track r.id) { <option [ngValue]="r.id">{{ r.label }}</option> }</select></div>
+      <div class="field"><label class="req">Motif</label><textarea class="input" rows="3" [(ngModel)]="m.comment"></textarea></div>
+      <ng-container foot><button class="btn" (click)="close()">Annuler</button><button class="btn primary" [disabled]="busy() || !m.reason_id || !m.comment" (click)="act('redirect', m, 'Saisine réorientée.')">Réorienter</button></ng-container>
+    </app-modal>
+  }
+  @case ('cancel') {
+    <app-modal title="Annuler la saisine" (closed)="close()">
+      <div class="field"><label class="req">Motif</label><input class="input" list="cancel-reasons" [(ngModel)]="m.reason" /><datalist id="cancel-reasons">@for (r of reasons('cancellation'); track r.id) { <option [value]="r.label"></option> }</datalist></div>
+      <ng-container foot><button class="btn" (click)="close()">Retour</button><button class="btn danger" [disabled]="busy() || !m.reason" (click)="act('cancel', m, 'Saisine annulée.')">Annuler la saisine</button></ng-container>
+    </app-modal>
+  }
+  @case ('change_approver') {
+    <app-modal title="Changer de valideur" (closed)="close()">
+      <div class="field"><label class="req">Nouveau valideur</label><app-user-picker [(value)]="approverId" /></div>
+      <ng-container foot><button class="btn" (click)="close()">Annuler</button><button class="btn primary" [disabled]="busy() || !approverId()" (click)="act('change_approver', { approver_id: approverId() }, 'Valideur modifié.')">Enregistrer</button></ng-container>
+    </app-modal>
+  }
+  @case ('approve') {
+    <app-modal title="Validation de la demande" (closed)="close()">
+      <dl class="kv">@for (f of formFields(); track f.label) { <dt>{{ f.label }}</dt><dd>{{ f.value }}</dd> }</dl>
+      <ng-container foot><button class="btn danger" (click)="open('refuse_approval')">Refuser</button><button class="btn success" [disabled]="busy()" (click)="act('approve', { approve: true }, 'Demande approuvée.')">Approuver</button></ng-container>
+    </app-modal>
+  }
+  @case ('refuse_approval') {
+    <app-modal title="Refuser la demande" (closed)="close()">
+      <div class="field"><label class="req">Motif du refus</label><textarea class="input" rows="3" [(ngModel)]="m.reason"></textarea></div>
+      <ng-container foot><button class="btn" (click)="close()">Annuler</button><button class="btn danger" [disabled]="busy() || !m.reason" (click)="act('approve', { approve: false, reason: m.reason }, 'Demande refusée.')">Refuser</button></ng-container>
+    </app-modal>
+  }
+  @case ('security') {
+    <app-modal title="Incident de sécurité — pilotage RSSI" (closed)="close()">
+      <label class="check"><input type="checkbox" [(ngModel)]="m.pilot" />Prendre le pilotage de l'incident</label>
+      <label class="check"><input type="checkbox" [(ngModel)]="m.isolation_decided" />Isolement du système compromis décidé</label>
+      <div class="field"><label>Précisions (systèmes isolés, mesures)</label><textarea class="input" rows="3" [(ngModel)]="m.isolation_note"></textarea></div>
+      <ng-container foot><button class="btn" (click)="close()">Annuler</button><button class="btn primary" [disabled]="busy()" (click)="act('security', m, 'Décision enregistrée.')">Enregistrer</button></ng-container>
+    </app-modal>
+  }
+  @case ('link') {
+    <app-modal title="Lier" [large]="true" (closed)="close()">
+      <div class="form-grid">
+        <div class="field"><label>Incident principal (ID du ticket)</label><input class="input" type="number" [(ngModel)]="m.parent_id" placeholder="Identifiant numérique" /></div>
+        <div class="field"><label>Problème (ID)</label><input class="input" type="number" [(ngModel)]="m.problem_id" /></div>
+      </div>
+      <div class="field"><label>Article de connaissance utilisé</label>
+        <div class="row"><input class="input" style="flex:1" [(ngModel)]="kbQuery" (keyup.enter)="searchKb()" placeholder="Rechercher dans la base…" /><button class="btn" (click)="searchKb()"><app-icon name="search" [size]="16" /></button></div>
+        <div class="kb-list">@for (a of kb(); track a.id) { <label class="check"><input type="radio" name="kb" [value]="a.id" [(ngModel)]="m.article_id" />{{ a.title }} <span class="faint">({{ a.status }})</span></label> }</div>
+      </div>
+      <ng-container foot><button class="btn" (click)="close()">Annuler</button><button class="btn primary" [disabled]="busy()" (click)="act('link', m, 'Liens enregistrés.')">Enregistrer</button></ng-container>
+    </app-modal>
+  }
+  @case ('downtime') {
+    <app-modal title="Durée d'indisponibilité" (closed)="close()">
+      <div class="field"><label>Indisponibilité du service (minutes)</label><input class="input" type="number" min="0" [(ngModel)]="m.downtime_minutes" />
+        <span class="help">Sert au calcul de la disponibilité des services critiques (≥ 99,5 %).</span></div>
+      <ng-container foot><button class="btn" (click)="close()">Annuler</button><button class="btn primary" (click)="act('downtime', m, 'Durée enregistrée.')">Enregistrer</button></ng-container>
+    </app-modal>
+  }
+  @case ('article') {
+    <app-modal title="Capitaliser la solution" [large]="true" (closed)="close()">
+      <div class="form-grid">
+        <div class="field full"><label class="req">Titre</label><input class="input" [(ngModel)]="m.title" /></div>
+        <div class="field"><label>Catégorie</label><select class="input" [(ngModel)]="m.category_id">@for (c of lk.data()?.categories; track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }</select></div>
+        <div class="field"><label>Visibilité</label><select class="input" [(ngModel)]="m.visibility"><option value="interne">Interne (agents)</option><option value="publique">Publique (portail)</option></select></div>
+        <div class="field full"><label>Symptômes</label><textarea class="input" rows="2" [(ngModel)]="m.symptoms"></textarea></div>
+        <div class="field full"><label>Cause</label><textarea class="input" rows="2" [(ngModel)]="m.cause"></textarea></div>
+        <div class="field full"><label class="req">Solution</label><textarea class="input" rows="4" [(ngModel)]="m.solution"></textarea></div>
+        <div class="field full"><label>Mots-clés</label><input class="input" [(ngModel)]="m.keywords" /></div>
+      </div>
+      <ng-container foot><button class="btn" (click)="close()">Annuler</button><button class="btn primary" [disabled]="busy() || !m.title || !m.solution" (click)="createArticle()">Créer le brouillon</button></ng-container>
+    </app-modal>
+  }
+}
+} @else {
+  <div class="page"><div class="card card-body stack"><div class="skeleton" style="width:30%"></div><div class="skeleton" style="height:28px;width:60%"></div><div class="skeleton"></div></div></div>
+}
