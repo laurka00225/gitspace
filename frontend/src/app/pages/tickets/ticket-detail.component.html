@@ -244,7 +244,7 @@
 
     <!-- Colonne latérale -->
     <aside class="col-side">
-      @if (t.abilities.length) {
+      @if (hasActions()) {
         <div class="card"><div class="card-head"><h3>Actions</h3></div>
           <div class="card-body actions">
             @if (can().has('take_charge')) { <button class="btn primary" (click)="act('take_charge', {}, 'Prise en charge confirmée au demandeur.')"><app-icon name="user" [size]="16" />Prendre en charge</button> }
@@ -281,7 +281,7 @@
             <div class="dl-row {{ deadlineState(t.deadlines.resolution, t.resolved_at) }}"><span>{{ t.type === 'demande' ? 'Réalisation' : 'Résolution' }}</span><strong>{{ t.deadlines.resolution | date: 'dd/MM HH:mm' }}</strong>@if (t.resolved_at) { <small>fait {{ t.resolved_at | date: 'dd/MM HH:mm' }}</small> }</div>
             @if (t.deadlines.resolution_percent !== null && !t.resolved_at) {
               <div class="progress {{ t.deadlines.resolution_percent >= 100 ? 'danger' : t.deadlines.resolution_percent >= 75 ? 'warn' : '' }}"><span [style.width.%]="t.deadlines.resolution_percent > 100 ? 100 : t.deadlines.resolution_percent"></span></div>
-              <small class="faint">{{ t.deadlines.resolution_percent }} % du délai consommé (escalade à 75 %)</small>
+              <small class="faint">{{ t.deadlines.resolution_percent >= 100 ? "Délai de résolution dépassé" : t.deadlines.resolution_percent + " % du délai consommé (escalade à 75 %)" }}</small>
             }
           } @else if (t.status === 'attente_validation') { <div class="faint">Le délai de réalisation démarrera à la validation.</div> }
           @if (t.deadlines.next_update && isAgent()) { <div class="dl-row {{ deadlineState(t.deadlines.next_update, null) }}"><span>Prochain point d'avancement</span><strong>{{ t.deadlines.next_update | date: 'dd/MM HH:mm' }}</strong></div> }

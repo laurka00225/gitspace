@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Manuel utilisateur SysHelpdesk</title>
+<style>
+  @page { size: A4; margin: 20mm 0 18mm 0; }
+  section.chapitre { padding: 0 17mm; }
+  @page :first { margin: 0; }
+  :root { --vert: #2E7D32; --vert-f: #1F5A24; --vert-c: #EDF6EA; --orange: #F47A24; --orange-c: #FDEEE2; --texte: #1c2a20; --gris: #5d6b61; --bord: #d7e2d8; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", "Segoe UI Variable", Calibri, Arial, sans-serif; color: var(--texte); font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  h1, h2, h3 { color: var(--vert-f); line-height: 1.25; }
+  h2 { font-size: 19pt; margin: 0 0 4mm; padding-bottom: 2.5mm; border-bottom: 2.5px solid var(--vert); break-after: avoid; }
+  h2 .num { display: inline-block; width: 11mm; height: 11mm; border-radius: 3mm; background: var(--vert); color: #fff; text-align: center; line-height: 11mm; font-size: 14pt; margin-right: 3mm; vertical-align: 1mm; }
+  h3 { font-size: 12.5pt; margin: 6mm 0 2mm; color: var(--vert); break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1.2mm; }
+  b, strong { color: #0f1f14; }
+  .ui { font-weight: 600; color: var(--vert-f); background: var(--vert-c); padding: 0 1.4mm; border-radius: 1mm; white-space: nowrap; }
+  kbd { font-family: Consolas, monospace; font-size: 9pt; border: 1px solid #b9c8bb; border-bottom-width: 2px; border-radius: 1mm; padding: 0 1.2mm; background: #fff; }
+  .chapitre { break-before: page; }
+  .lead { font-size: 11.5pt; color: #2f3f33; margin-bottom: 4mm; }
+
+  /* Couverture */
+  .cover { height: 297mm; width: 210mm; position: relative; overflow: hidden; color: #fff;
+    background: radial-gradient(circle at 10% 0%, rgba(77,147,61,.55) 0, transparent 55%), radial-gradient(circle at 100% 100%, rgba(244,122,36,.35) 0, transparent 45%), linear-gradient(160deg, #123A1C 0%, #0B2013 100%); }
+  .cover .drapeau { position: absolute; top: 0; left: 0; right: 0; height: 9mm; background: linear-gradient(90deg, #F47A24 0 33.3%, #fff 33.3% 66.6%, #2E7D32 66.6% 100%); }
+  .cover .haut { position: absolute; top: 26mm; left: 22mm; right: 22mm; font-size: 10.5pt; letter-spacing: .04em; text-transform: uppercase; color: #cfe2d1; line-height: 1.6; }
+  .cover .haut b { color: #fff; }
+  .cover .logo { position: absolute; top: 88mm; left: 22mm; width: 26mm; height: 26mm; border-radius: 7mm; background: linear-gradient(135deg, #F47A24, #2E7D32); display: flex; align-items: center; justify-content: center; box-shadow: 0 4mm 10mm rgba(0,0,0,.35); }
+  .cover h1 { position: absolute; top: 122mm; left: 22mm; right: 22mm; color: #fff; font-size: 38pt; margin: 0; letter-spacing: -.01em; }
+  .cover h1 small { display: block; font-size: 17pt; font-weight: 400; color: #F7A35C; margin-top: 4mm; letter-spacing: 0; }
+  .cover .desc { position: absolute; top: 172mm; left: 22mm; right: 40mm; font-size: 12pt; color: #d9e8da; }
+  .cover .bas { position: absolute; bottom: 20mm; left: 22mm; right: 22mm; display: flex; justify-content: space-between; font-size: 10pt; color: #b9d0bc; border-top: 1px solid rgba(255,255,255,.25); padding-top: 5mm; }
+
+  /* Sommaire */
+  .sommaire h2 { border: 0; }
+  .toc { list-style: none; padding: 0; margin: 4mm 0 0; }
+  .toc li { display: flex; align-items: baseline; gap: 3mm; padding: 3mm 0; border-bottom: 1px dashed var(--bord); font-size: 12pt; }
+  .toc .n { width: 9mm; height: 9mm; border-radius: 2.5mm; background: var(--vert-c); color: var(--vert-f); font-weight: 700; text-align: center; line-height: 9mm; flex-shrink: 0; }
+  .toc .t { flex: 1; font-weight: 600; }
+  .toc .s { color: var(--gris); font-size: 10pt; }
+  .profils { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin-top: 8mm; }
+  .profils div { border: 1px solid var(--bord); border-left: 4px solid var(--orange); border-radius: 2mm; padding: 3mm 4mm; font-size: 9.5pt; }
+  .profils b { display: block; color: var(--vert-f); }
+
+  /* Figures */
+  figure { margin: 4mm 0 5mm; break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid var(--bord); border-radius: 2.5mm; box-shadow: 0 1mm 3mm rgba(0,0,0,.08); display: block; }
+  figure.etroit img { width: 62%; margin: 0 auto; }
+  figure.duo { display: flex; gap: 6mm; justify-content: center; }
+  figure.duo img { width: 42%; }
+  figcaption { font-size: 9pt; color: var(--gris); text-align: center; margin-top: 2mm; font-style: italic; }
+
+  /* Encadrés */
+  .note, .attention, .astuce { border-radius: 2.5mm; padding: 3mm 4.5mm; margin: 3mm 0 4mm; break-inside: avoid; font-size: 10pt; }
+  .note { background: var(--vert-c); border-left: 4px solid var(--vert); }
+  .astuce { background: var(--orange-c); border-left: 4px solid var(--orange); }
+  .attention { background: #fdecee; border-left: 4px solid #d4343f; }
+  .note b:first-child, .astuce b:first-child, .attention b:first-child { display: block; margin-bottom: .8mm; }
+
+  /* Tableaux */
+  table { width: 100%; border-collapse: collapse; margin: 3mm 0 5mm; font-size: 9.5pt; break-inside: auto; }
+  th { background: var(--vert-f); color: #fff; text-align: left; padding: 2.2mm 3mm; font-weight: 600; }
+  td { padding: 2mm 3mm; border-bottom: 1px solid var(--bord); vertical-align: top; }
+  tr:nth-child(even) td { background: #f6faf5; }
+  tr { break-inside: avoid; }
+  .p { display: inline-block; min-width: 9mm; text-align: center; color: #fff; font-weight: 700; border-radius: 1.2mm; padding: 0 1.5mm; }
+  .P1 { background: #d4343f; } .P2 { background: #e86a1b; } .P3 { background: #c99400; } .P4 { background: #4d7c8a; }
+  .etapes { counter-reset: e; list-style: none; padding: 0; }
+  .etapes > li { counter-increment: e; position: relative; padding-left: 10mm; margin-bottom: 2.2mm; }
+  .etapes > li::before { content: counter(e); position: absolute; left: 0; top: .3mm; width: 6.5mm; height: 6.5mm; border-radius: 50%; background: var(--vert); color: #fff; font-weight: 700; font-size: 9pt; text-align: center; line-height: 6.5mm; }
+</style>
+</head>
+<body>
+
+<!-- ================= Couverture ================= -->
+<section class="cover">
+  <div class="drapeau"></div>
+  <div class="haut">République de Côte d'Ivoire · Ministère de l'Économie, des Finances et du Budget<br><b>Direction Générale du Trésor et de la Comptabilité Publique</b><br>Direction des Systèmes d'Information — Service Système</div>
+  <div class="logo"><svg width="62" height="62" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg></div>
+  <h1>SysHelpdesk<small>Manuel utilisateur</small></h1>
+  <div class="desc">Gestion des incidents et des demandes adressés au Service Système : saisir, suivre, traiter, valider et piloter, sur ordinateur et sur téléphone Android.</div>
+  <div class="bas"><span>Version 2.0 — décembre 2026</span><span>Usage interne DGTCP</span></div>
+</section>
+
+<!-- ================= Sommaire ================= -->
+<section class="chapitre sommaire">
+  <h2>Sommaire</h2>
+  <ol class="toc">
+    <li><span class="n">1</span><span class="t">Présentation et premiers pas</span><span class="s">connexion, écran, recherche, notifications</span></li>
+    <li><span class="n">2</span><span class="t">Demandeur : faire une saisine et la suivre</span><span class="s">tous les agents</span></li>
+    <li><span class="n">3</span><span class="t">Agents N1, N2, N3 : traiter les tickets</span><span class="s">support et administrateurs système</span></li>
+    <li><span class="n">4</span><span class="t">Valideur : approuver ou refuser</span><span class="s">chefs de service, propriétaires</span></li>
+    <li><span class="n">5</span><span class="t">Responsable Système, RSSI, DSI : piloter</span><span class="s">tableaux de bord, indicateurs</span></li>
+    <li><span class="n">6</span><span class="t">Administrateur : paramétrer</span><span class="s">utilisateurs, catalogue, délais</span></li>
+    <li><span class="n">7</span><span class="t">Application Android</span><span class="s">empreinte, notifications</span></li>
+    <li><span class="n">8</span><span class="t">Annexes</span><span class="s">statuts, matrice, délais, questions fréquentes</span></li>
+  </ol>
+  <div class="profils">
+    <div><b>Vous êtes un agent qui a besoin d'aide ?</b>Lisez les chapitres 1, 2 et 7.</div>
+    <div><b>Vous traitez les tickets ?</b>Chapitres 1, 3 et 8.</div>
+    <div><b>Vous validez des demandes ?</b>Chapitres 1 et 4.</div>
+    <div><b>Vous pilotez ou administrez ?</b>Chapitres 1, 5, 6 et 8.</div>
+  </div>
+</section>
+
+<!-- ================= 1 ================= -->
+<section class="chapitre">
+  <h2><span class="num">1</span>Présentation et premiers pas</h2>
+  <p class="lead">SysHelpdesk enregistre toute saisine adressée au Service Système de la DGTCP et la suit jusqu'à sa clôture : aucune intervention sans ticket. Il calcule la priorité, tient les délais en heures ouvrées, déclenche les escalades et informe le demandeur à chaque étape.</p>
+
+  <h3>Qui fait quoi</h3>
+  <table>
+    <tr><th style="width:32%">Profil</th><th>Ce qu'il fait dans SysHelpdesk</th></tr>
+    <tr><td><b>Demandeur</b> (tout agent)</td><td>Signale un incident ou fait une demande, suit ses tickets, répond aux questions, valide la résolution.</td></tr>
+    <tr><td><b>Valideur</b></td><td>Approuve ou refuse les demandes soumises à validation (compte, droits d'accès, matériel…).</td></tr>
+    <tr><td><b>Agent N1</b> (support)</td><td>Enregistre les saisines reçues par téléphone ou en visite, qualifie, priorise, résout ou escalade.</td></tr>
+    <tr><td><b>Technicien N2 / Intervenant N3</b></td><td>Traite les tickets de ses groupes, documente les solutions.</td></tr>
+    <tr><td><b>Technicien d'astreinte</b></td><td>Reçoit les incidents critiques (P1) hors heures ouvrées.</td></tr>
+    <tr><td><b>Responsable Système</b></td><td>Supervise les délais, seul à pouvoir abaisser un P1, valide les rapports d'incident, gère l'astreinte.</td></tr>
+    <tr><td><b>RSSI</b></td><td>Pilote les incidents de sécurité.</td></tr>
+    <tr><td><b>DSI / Direction</b></td><td>Consulte les tableaux de bord et le rapport mensuel.</td></tr>
+    <tr><td><b>Administrateur</b></td><td>Paramètre l'outil : utilisateurs, catalogue, délais, référentiels.</td></tr>
+  </table>
+  <div class="note"><b>Chacun ses droits</b>Chaque utilisateur ne voit que les écrans et les tickets permis par son profil. Une même personne peut avoir plusieurs profils.</div>
+
+  <h3>Se connecter</h3>
+  <ol class="etapes">
+    <li>Ouvrez l'adresse de SysHelpdesk communiquée par le Service Système.</li>
+    <li>Saisissez votre identifiant Windows (par exemple <i>prenom.nom</i>) et votre mot de passe.</li>
+    <li>Cliquez sur <span class="ui">Se connecter</span>. La session dure 12 heures sur un ordinateur.</li>
+  </ol>
+  <figure><img src="img/01-connexion.png"><figcaption>Figure 1 — Page de connexion</figcaption></figure>
+  <p>Pour vous déconnecter : cliquez sur votre nom en haut à droite, puis <span class="ui">Se déconnecter</span>.</p>
+
+  <h3>Se repérer dans l'écran</h3>
+  <ul>
+    <li><b>Menu de gauche</b> : les rubriques de votre profil (Accueil, Mes demandes, Tickets, Validations, Base de connaissances…). En bas, le numéro d'astreinte pour les urgences.</li>
+    <li><b>Recherche rapide</b> : touches <kbd>Ctrl</kbd> + <kbd>K</kbd> ou la barre de recherche en haut. Tapez un numéro de ticket (SYS-2026-000123), quelques mots d'un titre ou d'un article ; les flèches puis <kbd>Entrée</kbd> ouvrent le résultat. Elle donne aussi accès aux actions courantes (nouvelle saisine, tickets en retard, vue Kanban…).</li>
+    <li><b>Cloche</b> : vos notifications (ticket affecté, réponse, validation demandée, escalade…). Un clic ouvre le ticket concerné. « Recevoir les alertes sur le bureau » les affiche aussi quand le navigateur est en arrière-plan.</li>
+    <li><b>Lune / soleil</b> : thème clair ou thème sombre.</li>
+    <li><b>Bandeau rouge ou orange</b> sous la barre du haut : un incident majeur est en cours ; inutile de faire une nouvelle saisine pour le même problème.</li>
+  </ul>
+  <figure><img src="img/11-palette.png"><figcaption>Figure 2 — La recherche rapide (Ctrl + K) : tickets, articles et actions</figcaption></figure>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="chapitre">
+  <h2><span class="num">2</span>Demandeur : faire une saisine et la suivre</h2>
+  <p class="lead">Pour tout problème ou besoin informatique, faites une saisine : vous recevez aussitôt un numéro de ticket et un accusé de réception par courriel.</p>
+  <div class="attention"><b>Urgence</b>Si un service est totalement indisponible, appelez en plus le numéro d'astreinte affiché sur l'accueil et dans le menu.</div>
+  <figure><img src="img/02-accueil-demandeur.png"><figcaption>Figure 3 — Accueil du demandeur : signaler, demander, suivre</figcaption></figure>
+
+  <h3>Avant de saisir : la base de connaissances</h3>
+  <p>L'accueil et la rubrique <span class="ui">Base de connaissances</span> proposent des solutions aux problèmes courants (compte verrouillé, imprimante, boîte aux lettres pleine…). Pendant la saisie, des articles en lien avec votre titre s'affichent aussi.</p>
+
+  <h3>Signaler un incident</h3>
+  <p>Un incident : quelque chose ne fonctionne pas ou fonctionne mal (panne, lenteur, message d'erreur, virus).</p>
+  <ol class="etapes">
+    <li>Cliquez sur <span class="ui">Signaler un incident</span> (accueil) ou <span class="ui">Nouvelle saisine</span> (menu).</li>
+    <li>Choisissez le domaine concerné si vous le connaissez, sinon laissez « Je ne sais pas ».</li>
+    <li>Donnez un titre court et décrivez le problème : depuis quand, combien de personnes sont gênées, le message d'erreur exact, le nom du poste.</li>
+    <li>Joignez une capture d'écran si possible (<span class="ui">Joindre des fichiers</span>).</li>
+    <li>Cliquez sur <span class="ui">Envoyer la saisine</span>.</li>
+  </ol>
+  <div class="astuce"><b>Saisines similaires</b>Si des saisines ouvertes semblables s'affichent, un incident général est peut-être déjà en cours de traitement.</div>
+  <div class="attention"><b>Incident de sécurité</b>Virus, intrusion, fuite de données : n'éteignez pas le poste, débranchez-le du réseau si possible. Le RSSI est alerté immédiatement.</div>
+
+  <h3>Faire une demande de service</h3>
+  <p>Une demande : un besoin sans panne (compte, droit d'accès, installation, restauration de fichier, matériel, information).</p>
+  <ol class="etapes">
+    <li>Cliquez sur <span class="ui">Faire une demande</span>, puis choisissez la catégorie dans le catalogue. Chaque carte indique le délai de réalisation et si une validation est nécessaire.</li>
+    <li>Remplissez le formulaire propre à la catégorie (par exemple la ressource et son propriétaire pour un droit d'accès).</li>
+    <li>Envoyez. Si une validation est requise, le valideur est prévenu automatiquement ; le délai de réalisation court à partir de son accord.</li>
+  </ol>
+  <figure><img src="img/03-saisie-demande.png"><figcaption>Figure 4 — Le catalogue des demandes : délai de réalisation et validation indiqués sur chaque carte</figcaption></figure>
+  <p>Pour une réinitialisation de mot de passe, le support vérifie votre identité avant d'agir.</p>
+
+  <h3>Suivre vos tickets</h3>
+  <ul>
+    <li><span class="ui">Mes demandes</span> liste vos tickets avec leur statut et le technicien en charge.</li>
+    <li>Dans un ticket, la <b>barre de progression</b> montre où il en est : Reçu → Validé (si validation) → Pris en charge → Résolu → Clos.</li>
+    <li>Le <b>journal</b> montre les messages du support et les changements de statut. Vous êtes aussi informé par courriel.</li>
+  </ul>
+  <figure><img src="img/06-ticket-demandeur.png"><figcaption>Figure 5 — Un ticket vu par le demandeur : progression, journal, échéances</figcaption></figure>
+
+  <h3>Répondre au support</h3>
+  <p>Quand le support vous pose une question, le ticket passe « En attente demandeur » et un bandeau orange l'indique. Écrivez votre réponse dans le journal et cliquez sur <span class="ui">Envoyer</span>, ou répondez au courriel sans modifier l'objet : le traitement reprend automatiquement. Sans réponse après 3 relances sur 5 jours ouvrés, le ticket est clôturé.</p>
+
+  <h3>Valider la résolution et donner votre avis</h3>
+  <p>Quand le ticket est résolu, un bandeau vert vous demande si le problème est réglé :</p>
+  <ul>
+    <li><span class="ui">Oui, c'est résolu</span> : le ticket est clos.</li>
+    <li><span class="ui">Non, le problème persiste</span> : décrivez ce que vous constatez, le ticket repart en traitement.</li>
+  </ul>
+  <p>Sans réponse sous 2 jours ouvrés, le ticket est clos automatiquement. Une fois clos, notez le traitement de 1 à 5 étoiles. Un ticket clos peut être rouvert pendant 5 jours (<span class="ui">Rouvrir</span>).</p>
+
+  <h3>Mettre un collègue en copie</h3>
+  <p>Dans un ticket ouvert, carte <b>Abonnés</b>, bouton <span class="ui">Ajouter un collègue en copie</span> : la personne pourra consulter le ticket et sera informée de son avancement.</p>
+</section>
+
+<!-- ================= 3 ================= -->
+<section class="chapitre">
+  <h2><span class="num">3</span>Agents N1, N2 et N3 : traiter les tickets</h2>
+  <p class="lead">Le parcours suit la procédure : enregistrement, qualification sous 2 h ouvrées, prise en charge, traitement ou escalade, résolution, validation par le demandeur. SysHelpdesk calcule les échéances et vous alerte avant qu'elles soient dépassées.</p>
+
+  <h3>Trouver ses tickets</h3>
+  <ul>
+    <li><span class="ui">Tickets</span> affiche les tickets que votre profil permet de voir. Filtres rapides : Ouverts, À qualifier, Affectés à moi, Mes groupes, Non affectés, À risque, En retard, P1 en cours, Sécurité.</li>
+    <li>La colonne <b>Délai</b> indique le temps restant avant la prochaine échéance : vert dans les temps, orange à 75 % du délai, rouge dépassé, « Suspendu » pendant une attente.</li>
+    <li><span class="ui">Excel</span> exporte la liste filtrée.</li>
+    <li><b>Actions groupées</b> : cochez plusieurs tickets puis Prendre en charge, Affecter à…, Étiqueter ou Suivre.</li>
+  </ul>
+  <figure><img src="img/07-liste-tickets.png"><figcaption>Figure 6 — Liste des tickets avec filtres rapides et délais</figcaption></figure>
+  <p>Le bouton <span class="ui">Kanban</span> présente les tickets ouverts en colonnes par étape ; un liseré orange signale un ticket à risque, rouge un ticket en retard.</p>
+  <figure><img src="img/08-kanban.png"><figcaption>Figure 7 — Vue Kanban</figcaption></figure>
+
+  <h3>Enregistrer une saisine pour un demandeur</h3>
+  <p>Pour un appel, une visite ou un courrier : <span class="ui">Enregistrer une saisine</span>, cochez « Saisine pour le compte d'un demandeur », recherchez le demandeur, choisissez le canal et corrigez si besoin l'heure réelle de l'appel. Vous pouvez qualifier dans le même écran.</p>
+
+  <h3>Qualifier et prioriser</h3>
+  <ol class="etapes">
+    <li>Ouvrez le ticket et cliquez sur <span class="ui">Qualifier</span>.</li>
+    <li>Choisissez Incident ou Demande de service, la catégorie, le service informatique et, pour une demande, la catégorie du catalogue.</li>
+    <li>Pour un incident, choisissez l'<b>impact</b> (A Majeur à D Négligeable) et la <b>gravité</b> (1 Critique à 4 Faible). La priorité P1 à P4 est calculée par la matrice de la DSI. En cas de doute, cochez la case : le niveau le plus élevé est retenu.</li>
+    <li>Enregistrez. Le ticket est affecté automatiquement au membre du groupe le moins chargé.</li>
+  </ol>
+  <figure><img src="img/12-qualification.png"><figcaption>Figure 8 — Qualification : impact × gravité, priorité calculée</figcaption></figure>
+  <div class="note"><b>Règles automatiques</b>Un incident de sécurité a toujours une gravité au moins « Élevé » (« Critique » en cas de propagation ou de fuite) et le RSSI est alerté. Un P1 alerte immédiatement le Responsable Système et, hors heures ouvrées, le technicien d'astreinte. Seul le Responsable Système peut abaisser un P1.</div>
+  <p>Pour changer la priorité plus tard : <span class="ui">Réviser la priorité</span>, avec une justification. Hors périmètre (réseau, application métier, achat) : <span class="ui">Réorienter</span> vers le service compétent.</p>
+
+  <h3>Prendre en charge et travailler le ticket</h3>
+  <ul>
+    <li><span class="ui">Prendre en charge</span> : vous devenez le technicien du ticket et le demandeur en est informé (c'est ce qui arrête le délai de prise en compte). Puis <span class="ui">Démarrer le traitement</span>.</li>
+    <li><b>Journal</b> : « Réponse au demandeur » envoie un courriel et vaut point d'avancement ; « Note interne » reste entre intervenants. Indiquez le temps passé si vous le suivez.</li>
+    <li><b>Réponses types</b> : insérez un texte prêt à l'emploi ; le nom du demandeur et le numéro du ticket sont remplis automatiquement. La rubrique Réponses types du menu permet d'en créer.</li>
+    <li><b>Mentions</b> : dans une note interne, écrivez @identifiant d'un collègue (par exemple @n2.bamba) pour le prévenir.</li>
+    <li><b>Étiquettes</b> : sous le titre, ajoutez des mots-clés (lenteur, srv-fic01…) pour retrouver les tickets.</li>
+    <li><span class="ui">Suivre</span> (carte Abonnés) : vous êtes prévenu de chaque réponse et changement de statut.</li>
+    <li>Si un collègue consulte ou rédige sur le même ticket, un message l'indique ; le ticket se met à jour quand un autre intervenant le modifie.</li>
+    <li><span class="ui">Lier</span> : rattacher à un incident principal, à un problème, ou indiquer l'article utilisé. <span class="ui">Fusionner (doublon)</span> regroupe un ticket en double dans le ticket principal.</li>
+  </ul>
+  <figure><img src="img/09-ticket-agent.png"><figcaption>Figure 9 — Un ticket vu par l'agent : actions, échéances, abonnés</figcaption></figure>
+  <figure><img src="img/10-reponses-types.png"><figcaption>Figure 10 — Insertion d'une réponse type dans le journal</figcaption></figure>
+  <div class="astuce"><b>Points d'avancement</b>SysHelpdesk vous rappelle de tenir le demandeur informé : P1 toutes les heures, P2 toutes les 2 h, P3 une fois par jour.</div>
+
+  <h3>Mettre en attente, contourner, escalader</h3>
+  <ul>
+    <li><span class="ui">Mettre en attente</span> (demandeur ou fournisseur) avec un motif : le chronomètre est suspendu. Une question au demandeur lui est envoyée par courriel ; sa réponse relance le ticket.</li>
+    <li><span class="ui">Contournement</span> : service rétabli provisoirement ; le délai de contournement s'arrête, celui de résolution continue.</li>
+    <li><span class="ui">Escalader</span> vers N2 ou N3 avec un diagnostic documenté (obligatoire). <span class="ui">Transmettre au fournisseur</span> pour un éditeur ou un prestataire, avec sa référence.</li>
+    <li>Escalades automatiques : à 75 % du délai de résolution, vous et le Responsable Système êtes alertés ; les escalades hiérarchiques (DSI, Direction générale) partent selon la priorité.</li>
+  </ul>
+
+  <h3>Résoudre</h3>
+  <p>Cliquez sur <span class="ui">Résoudre</span> : pour un incident, la cause et la solution définitive sont obligatoires ; pour une demande, décrivez la réalisation. Pour un service critique, indiquez la durée d'indisponibilité. Le demandeur valide ensuite (clôture automatique à 2 jours ouvrés). Si la solution est nouvelle, <span class="ui">Créer un article</span> la capitalise dans la base de connaissances (publication par un N2 ou le Responsable Système).</p>
+</section>
+
+<!-- ================= 4 ================= -->
+<section class="chapitre">
+  <h2><span class="num">4</span>Valideur : approuver ou refuser une demande</h2>
+  <p class="lead">Certaines demandes ne sont réalisées qu'après votre accord. Vous recevez un courriel et une notification.</p>
+  <table>
+    <tr><th>Demande</th><th>Valideur</th></tr>
+    <tr><td>Création, modification, désactivation de compte</td><td>Chef de service</td></tr>
+    <tr><td>Droits d'accès (partage, boîte fonctionnelle, groupe)</td><td>Propriétaire de la ressource</td></tr>
+    <tr><td>Matériel ; logiciel hors catalogue</td><td>Hiérarchie</td></tr>
+    <tr><td>Serveur, VM ou espace de stockage</td><td>Responsable Système</td></tr>
+    <tr><td>Évolution ou changement planifié</td><td>Comité des changements</td></tr>
+  </table>
+  <ol class="etapes">
+    <li>Ouvrez <span class="ui">Validations</span> dans le menu (ou le lien du courriel).</li>
+    <li>Lisez la demande et son formulaire (ressource, type d'accès, dates…).</li>
+    <li>Cliquez sur <span class="ui">Approuver</span>, ou sur <span class="ui">Refuser</span> en indiquant le motif (obligatoire). Le demandeur est informé ; un refus clôt la demande.</li>
+  </ol>
+  <figure><img src="img/17-validations.png"><figcaption>Figure 11 — Demandes à valider</figcaption></figure>
+  <p>Sans décision, une relance vous est envoyée chaque jour ouvré. L'onglet <span class="ui">Historique</span> retrace vos décisions.</p>
+  <div class="astuce"><b>En cas d'absence</b>Dans <span class="ui">Mon profil</span>, choisissez un délégué dans « Délégation de mes validations » : il pourra approuver ou refuser à votre place.</div>
+</section>
+
+<!-- ================= 5 ================= -->
+<section class="chapitre">
+  <h2><span class="num">5</span>Responsable Système, RSSI et DSI : piloter</h2>
+  <p class="lead">Le tableau de bord d'accueil donne la situation en temps réel : P1 en cours, tickets à qualifier, à risque, en retard, non affectés, suspendus, rapports d'incident à rendre, et la répartition par priorité, groupe et technicien. Chaque compteur ouvre la liste correspondante.</p>
+  <figure><img src="img/13-tableau-de-bord.png"><figcaption>Figure 12 — Tableau de bord opérationnel</figcaption></figure>
+
+  <h3>Responsable Système</h3>
+  <ul>
+    <li><b>Incidents P1</b> : vous êtes alerté immédiatement (notification, courriel, SMS si la passerelle est configurée). La DSI est alertée à 30 minutes et la Direction générale si l'interruption dépasse 2 heures. Vous êtes le seul à pouvoir abaisser un P1.</li>
+    <li><b>Escalades</b> : vous recevez les alertes à 75 % du délai et les tickets en dépassement.</li>
+    <li><b>Astreinte</b> : rubrique Astreinte, <span class="ui">Ajouter une période</span> (technicien, début, fin, numéro). Le technicien de la période en cours reçoit les P1 hors heures ouvrées.</li>
+    <li><b>Problèmes</b> : ouverts automatiquement après un P1 ou 3 P2 sur le même service en 30 jours. Renseignez la cause racine, le contournement connu et les actions correctives ; liez les incidents.</li>
+    <li><b>Rapports d'incident</b> : à rendre sous 2 jours ouvrés après un P1. Le technicien rédige (chronologie préremplie) et soumet ; vous cliquez sur <span class="ui">Valider le rapport</span>. Bouton <span class="ui">PDF</span> pour l'exporter.</li>
+    <li><b>Bandeau d'information</b> (Administration) : message affiché à tous en cas d'incident majeur.</li>
+    <li><b>Délais</b> (Administration) : nouvelle version des délais par priorité, avec une date d'effet.</li>
+  </ul>
+  <figure><img src="img/15-astreinte.png"><figcaption>Figure 13 — Planning d'astreinte</figcaption></figure>
+
+  <h3>Indicateurs et rapport mensuel</h3>
+  <p>Rubrique <span class="ui">Indicateurs</span>, vue Mensuel (par défaut le mois écoulé) : chaque indicateur de la procédure avec son objectif et son statut.</p>
+  <table>
+    <tr><th>Indicateur</th><th style="width:28%">Objectif</th></tr>
+    <tr><td>Respect du délai de prise en compte</td><td>≥ 95 %</td></tr>
+    <tr><td>Respect du délai de résolution (et 90 % par priorité)</td><td>≥ 90 %</td></tr>
+    <tr><td>Résolution au premier niveau</td><td>≥ 60 %</td></tr>
+    <tr><td>Taux de réouverture</td><td>≤ 5 %</td></tr>
+    <tr><td>Stock de tickets en retard</td><td>En baisse</td></tr>
+    <tr><td>Disponibilité des services critiques</td><td>≥ 99,5 %</td></tr>
+    <tr><td>Satisfaction des demandeurs</td><td>≥ 4 / 5</td></tr>
+  </table>
+  <figure><img src="img/14-indicateurs.png"><figcaption>Figure 14 — Indicateurs mensuels</figcaption></figure>
+  <p><span class="ui">Rapport PDF</span> et <span class="ui">Excel</span> génèrent le tableau de bord mensuel à transmettre à la DSI avant le 5 du mois ; un rappel est envoyé en début de mois. La vue <span class="ui">Trimestriel</span> montre l'évolution sur 3 mois, les incidents récurrents et les dépassements.</p>
+
+  <h3>RSSI</h3>
+  <p>Vous êtes alerté dès qu'un ticket est classé « Sécurité ». Filtre <span class="ui">Sécurité</span> dans la liste. Dans le ticket, <span class="ui">Pilotage RSSI</span> permet de prendre le pilotage et d'enregistrer la décision d'isolement d'un système compromis. Les tickets de sécurité ne sont visibles que du demandeur, des intervenants affectés, du RSSI et du Responsable Système ; chaque consultation est tracée.</p>
+
+  <h3>DSI / Direction</h3>
+  <p>Accès en lecture : tableau de bord, liste des tickets, problèmes, rapports d'incident et indicateurs, avec export du rapport mensuel.</p>
+</section>
+
+<!-- ================= 6 ================= -->
+<section class="chapitre">
+  <h2><span class="num">6</span>Administrateur : paramétrer</h2>
+  <p class="lead">Tout le paramétrage se fait dans <span class="ui">Administration</span>, et chaque modification est tracée dans le journal d'audit (qui, quand, ancienne et nouvelle valeur). Le Responsable Système n'y voit que les délais et le bandeau d'information.</p>
+  <table>
+    <tr><th style="width:24%">Onglet</th><th>Ce qu'on y fait</th></tr>
+    <tr><td><b>Utilisateurs et rôles</b></td><td>Créer ou modifier un compte, lui donner ses profils et ses groupes de support, le désactiver. « Synchroniser l'annuaire » importe les comptes Active Directory (si l'annuaire est configuré).</td></tr>
+    <tr><td><b>Référentiels</b></td><td>Catégories, catalogue des demandes (délais, validation, formulaire), groupes de support et membres, services informatiques (dont critiques), directions et services, fournisseurs, motifs et services de réorientation, logiciels autorisés, jours fériés, modèles de courriels, bandeau.</td></tr>
+    <tr><td><b>Délais et matrice</b></td><td>Délais par priorité (en minutes, avec date d'effet ; 1 jour ouvré = 600 min) et matrice impact × gravité avec sa référence.</td></tr>
+    <tr><td><b>Paramètres</b></td><td>Plage ouvrée (7 h 30 – 17 h 30), seuil d'escalade (75 %), délais de clôture et de relance, affectation automatique, numéro d'astreinte, pièces jointes, conservation de l'audit.</td></tr>
+    <tr><td><b>Journal d'audit</b></td><td>Connexions, consultations de tickets de sécurité, modifications de paramètres, exports.</td></tr>
+    <tr><td><b>Messages envoyés</b></td><td>Courriels et SMS envoyés par l'application, avec leur état.</td></tr>
+  </table>
+  <figure><img src="img/18-admin-utilisateurs.png"><figcaption>Figure 15 — Gestion des utilisateurs et de leurs profils</figcaption></figure>
+  <figure><img src="img/16-admin-delais.png"><figcaption>Figure 16 — Délais de traitement et matrice de priorité</figcaption></figure>
+  <div class="astuce"><b>Bonnes pratiques</b>Désactivez un élément déjà utilisé plutôt que de le supprimer. Mettez à jour les jours fériés chaque année (dates des fêtes religieuses à confirmer) : ils entrent dans le calcul des délais. Dans les modèles de courriels, les variables s'écrivent entre doubles accolades, par exemple {{numero}} ou {{demandeur}}.</div>
+</section>
+
+<!-- ================= 7 ================= -->
+<section class="chapitre">
+  <h2><span class="num">7</span>Application Android</h2>
+  <p class="lead">L'application mobile offre les mêmes fonctions que le site, avec une barre de navigation en bas, la connexion par empreinte et les notifications du téléphone. Le téléphone doit pouvoir joindre le serveur SysHelpdesk (réseau interne ou VPN).</p>
+  <figure class="duo"><img src="img/21-mobile-connexion.png"><img src="img/20-mobile-accueil.png"></figure>
+  <figcaption>Figure 17 — Connexion et accueil sur téléphone</figcaption>
+
+  <h3>Installer</h3>
+  <ol class="etapes">
+    <li>Copiez le fichier SysHelpdesk-v2.0.x.apk fourni par le Service Système sur le téléphone.</li>
+    <li>Ouvrez-le et acceptez l'installation (Android peut demander d'autoriser cette source).</li>
+    <li>Pour une mise à jour, installez la nouvelle version par-dessus l'ancienne : vos réglages sont conservés.</li>
+  </ol>
+
+  <h3>Première connexion</h3>
+  <ol class="etapes">
+    <li>Saisissez l'<b>adresse du serveur</b> donnée par le Service Système, puis <span class="ui">Enregistrer</span> (modifiable ensuite via le lien « Serveur »).</li>
+    <li>Connectez-vous avec votre identifiant et votre mot de passe Windows.</li>
+    <li>L'application propose la <b>connexion par empreinte ou reconnaissance faciale</b> : touchez <span class="ui">Activer</span> et confirmez avec votre doigt ou votre visage.</li>
+    <li>Autorisez les notifications quand Android le demande.</li>
+  </ol>
+
+  <h3>Connexion par empreinte ou visage</h3>
+  <ul>
+    <li>À l'ouverture, la fenêtre d'empreinte s'affiche directement ; plus besoin du mot de passe pendant 30 jours.</li>
+    <li>Votre session est chiffrée sur le téléphone et n'est déverrouillée que par votre empreinte, votre visage ou le code du téléphone.</li>
+    <li>L'application se verrouille après 5 minutes en arrière-plan, et via <span class="ui">Verrouiller</span> (menu de votre nom).</li>
+    <li>Après 30 jours, ou si vous changez vos empreintes, reconnectez-vous une fois avec le mot de passe.</li>
+    <li>Pour désactiver : <span class="ui">Profil</span>, décochez « Connexion par empreinte » ; <span class="ui">Se déconnecter de cet appareil</span> efface complètement la session.</li>
+  </ul>
+  <div class="note"><b>Prérequis</b>Une empreinte ou un visage doit déjà être enregistré dans les réglages de sécurité du téléphone.</div>
+
+  <h3>Notifications</h3>
+  <p>Chaque nouvelle alerte de la cloche (ticket affecté, P1, escalade, validation demandée, réponse du support…) apparaît en notification Android ; la toucher ouvre le ticket. Elles arrivent quand l'application est ouverte ou utilisée récemment. Pour les recevoir même application fermée, le Service Système doit activer les notifications push (Firebase).</p>
+
+  <h3>Thème sombre</h3>
+  <p>Sur ordinateur comme sur téléphone, le bouton lune / soleil (ou <span class="ui">Profil</span> → Préférences) bascule en thème sombre, plus confortable le soir et pour l'astreinte.</p>
+  <figure><img src="img/19-theme-sombre.png"><figcaption>Figure 18 — Thème sombre</figcaption></figure>
+</section>
+
+<!-- ================= 8 ================= -->
+<section class="chapitre">
+  <h2><span class="num">8</span>Annexes</h2>
+
+  <h3>Statuts d'un ticket</h3>
+  <table>
+    <tr><th style="width:27%">Statut</th><th>Signification</th><th style="width:20%">Délai</th></tr>
+    <tr><td>Nouveau</td><td>Enregistré, accusé de réception envoyé, à qualifier</td><td>Court</td></tr>
+    <tr><td>Qualifié</td><td>Type, catégorie et priorité renseignés</td><td>Court</td></tr>
+    <tr><td>En attente de validation</td><td>Demande soumise à un valideur</td><td>Réalisation non démarrée</td></tr>
+    <tr><td>Pris en charge</td><td>Un technicien l'a pris et le demandeur en est informé</td><td>Court</td></tr>
+    <tr><td>En cours</td><td>Diagnostic, traitement ou réalisation</td><td>Court</td></tr>
+    <tr><td>En attente demandeur / fournisseur</td><td>Information ou intervention externe attendue</td><td>Suspendu</td></tr>
+    <tr><td>Contourné</td><td>Service rétabli provisoirement</td><td>Résolution court</td></tr>
+    <tr><td>Résolu</td><td>Solution appliquée, validation du demandeur attendue</td><td>Arrêté</td></tr>
+    <tr><td>Clos</td><td>Terminé, enquête envoyée ; réouverture possible 5 jours</td><td>—</td></tr>
+    <tr><td>Refusé / Réorienté / Annulé</td><td>Refus du valideur, hors périmètre, doublon ou sans objet</td><td>—</td></tr>
+  </table>
+
+  <h3>Matrice de priorité (Matrice DSI DGTCP-DSI-PS5-MAT-88-2025 v2.0)</h3>
+  <table>
+    <tr><th style="width:44%">Impact \ Gravité</th><th>1 Critique</th><th>2 Élevé</th><th>3 Moyen</th><th>4 Faible</th></tr>
+    <tr><td><b>A Majeur</b> — DGTCP entière, plusieurs directions ou sites, service critique</td><td><span class="p P1">P1</span></td><td><span class="p P1">P1</span></td><td><span class="p P2">P2</span></td><td><span class="p P3">P3</span></td></tr>
+    <tr><td><b>B Significatif</b> — une direction, un site, service très utilisé</td><td><span class="p P1">P1</span></td><td><span class="p P2">P2</span></td><td><span class="p P2">P2</span></td><td><span class="p P3">P3</span></td></tr>
+    <tr><td><b>C Modéré</b> — un service, un bureau, groupe restreint</td><td><span class="p P2">P2</span></td><td><span class="p P2">P2</span></td><td><span class="p P3">P3</span></td><td><span class="p P4">P4</span></td></tr>
+    <tr><td><b>D Négligeable</b> — un utilisateur ou un équipement isolé</td><td><span class="p P3">P3</span></td><td><span class="p P3">P3</span></td><td><span class="p P4">P4</span></td><td><span class="p P4">P4</span></td></tr>
+  </table>
+
+  <h3>Délais des incidents</h3>
+  <table>
+    <tr><th>Priorité</th><th>Prise en compte</th><th>Contournement</th><th>Résolution</th><th>Point d'avancement</th></tr>
+    <tr><td><span class="p P1">P1</span> Critique (24 h/24)</td><td>15 min</td><td>2 h</td><td>4 h</td><td>Toutes les heures</td></tr>
+    <tr><td><span class="p P2">P2</span> Haute</td><td>30 min</td><td>4 h</td><td>8 h ouvrées</td><td>Toutes les 2 h</td></tr>
+    <tr><td><span class="p P3">P3</span> Moyenne</td><td>2 h</td><td>1 jour ouvré</td><td>3 jours ouvrés</td><td>Une fois par jour</td></tr>
+    <tr><td><span class="p P4">P4</span> Basse</td><td>4 h</td><td>—</td><td>5 jours ouvrés</td><td>À la résolution</td></tr>
+  </table>
+  <p>Heures ouvrées : lundi–vendredi, 7 h 30 – 17 h 30, hors jours fériés. Les délais des demandes de service figurent sur chaque carte du catalogue.</p>
+
+  <h3>Questions fréquentes</h3>
+  <table>
+    <tr><th style="width:40%">Situation</th><th>Que faire</th></tr>
+    <tr><td>Je n'ai pas reçu l'accusé de réception.</td><td>Le ticket est créé s'il apparaît dans Mes demandes ; vérifiez vos courriels indésirables.</td></tr>
+    <tr><td>Le délai affiche « Suspendu ».</td><td>Le support attend une information : répondez dans le journal du ticket.</td></tr>
+    <tr><td>Je ne vois pas le ticket d'un collègue.</td><td>Demandez-lui de vous ajouter en copie (carte Abonnés).</td></tr>
+    <tr><td>Le problème revient après la clôture.</td><td>Rouvrez le ticket dans les 5 jours ; au-delà, faites une nouvelle saisine.</td></tr>
+    <tr><td>L'empreinte n'est pas proposée sur le téléphone.</td><td>Enregistrez d'abord une empreinte ou un visage dans les réglages Android.</td></tr>
+    <tr><td>« Serveur injoignable » dans l'application.</td><td>Vérifiez l'adresse du serveur et que le téléphone est sur le réseau interne ou le VPN.</td></tr>
+    <tr><td>Mot de passe oublié.</td><td>C'est votre mot de passe Windows : faites une demande « Réinitialisation de mot de passe » depuis le poste d'un collègue, ou appelez le support.</td></tr>
+  </table>
+</section>
+
+</body>
+</html>

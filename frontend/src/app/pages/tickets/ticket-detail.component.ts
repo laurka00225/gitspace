@@ -296,4 +296,10 @@ export class TicketDetailComponent implements OnInit, OnDestroy {
   }
 
   stars = [1, 2, 3, 4, 5];
+
+  /** Actions affichées dans la carte « Actions » (les autres ont leur propre emplacement). */
+  hasActions(): boolean {
+    const inCard = ['take_charge', 'start', 'qualify', 'prioritize', 'assign', 'escalate', 'workaround', 'suspend', 'resume', 'supplier', 'resolve', 'close', 'reopen', 'change_approver', 'security', 'link', 'downtime', 'create_article', 'merge', 'redirect', 'cancel'];
+    return inCard.some((a) => this.can().has(a));
+  }
 }
